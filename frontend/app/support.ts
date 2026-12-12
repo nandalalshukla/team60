@@ -65,6 +65,8 @@ export type ChatReply = {
   reply_type: "followup" | "answer" | "info" | "crisis" | "clarify" | "fallback";
   domain?: Domain | null;
   quick_replies?: readonly string[];
+  // label -> value of each backend chip (e.g. "Ask in Finance" -> "switch:finance").
+  actions?: Record<string, string>;
   contacts?: Contact[];
   schemes?: {
     name: string;
@@ -131,6 +133,41 @@ export function getPreviewReply(text: string, selectedDomain: Domain | null, pre
   }
 
   return { text: area.prompt, reply_type: "followup", domain: area.id, quick_replies: area.options };
+}
+
+// The backend's ChatResponse (backend/docs/CONTRACT.md), before it is mapped onto ChatReply.
+type ApiReply = Omit<ChatReply, "quick_replies" | "schemes" | "places" | "crisis"> & {
+  quick_replies?: { label: string; value: string }[];
+  schemes?: { scheme: { name: string; benefit?: string; deadline?: string | null }; status: string; reason?: string }[];
+  places?: { name: string; detail?: string; distance_km?: number; phone?: string; maps_url?: string | null; note?: string | null }[];
+  crisis?: { helplines?: { name: string; number: string; available?: string }[] } | null;
+};
+
+export function fromApi(raw: ApiReply): ChatReply {
+  return {
+    ...raw,
+    // Chips show their label; the backend accepts the label back as the message.
+    quick_replies: raw.quick_replies?.map((reply) => reply.label),
+    actions: Object.fromEntries(raw.quick_replies?.map((reply) => [reply.label, reply.value]) ?? []),
+    schemes: raw.schemes?.map((result) => ({
+      name: result.scheme.name,
+      benefit: result.scheme.benefit,
+      eligibility: result.status === "eligible" ? "Eligible" : "May be eligible",
+      reason: result.reason,
+      deadline: result.scheme.deadline ?? undefined,
+    })),
+    places: raw.places?.map((place) => ({
+      name: place.name,
+      distance: place.distance_km != null ? `${place.distance_km} km away` : undefined,
+      rent: place.detail, // rent range for hostels, specialty for clinics
+      specialty: place.note ?? undefined,
+      phone: place.phone,
+      maps_url: place.maps_url ?? undefined,
+    })),
+    crisis: raw.crisis && {
+      helplines: raw.crisis.helplines?.map((line) => ({ name: line.name, number: line.number, available_hours: line.available })),
+    },
+  };
 }
 
 export const supportApiUrl = process.env.NEXT_PUBLIC_SUPPORT_API_URL?.trim().replace(/\/+$/, "");

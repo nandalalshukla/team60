@@ -13,3 +13,11 @@ wheels/
 .env
 .env.*
 !.env.example
+
+# Downloaded embedding model and demo cache
+.fastembed_cache/
+
+# Recorded demo replies (re-record per machine) and tool caches
+demo_cache.json
+.pytest_cache/
+.ruff_cache/

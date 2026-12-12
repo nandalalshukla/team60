@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type RefObject } from "rea
 import { Icon } from "./icons";
 import {
   emergencyMessage,
+  fromApi,
   getPreviewReply,
   getSupportArea,
   normalizeReply,
@@ -53,7 +54,8 @@ function TopicButtons({ selected, disabled, onSelect }: {
   return (
     <nav className="topics" aria-label="Support topics">
       {supportAreas.map((area) => (
-        <button key={area.id} type="button" className="chip topic" aria-pressed={selected === area.id} disabled={disabled} onClick={() => onSelect(area)}>
+        <button key={area.id} type="button" className="chip topic" aria-pressed={selected === area.id} disabled={disabled} onClick={() => onSelect(area)}
+          ref={selected === area.id ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined}>
           <Icon name={area.icon} />
           {area.label}
         </button>
@@ -110,28 +112,39 @@ function ReplyResources({ reply }: { reply: ChatReply }) {
   );
 }
 
+// One chat per topic tab. "general" holds a chat started from the main search bar
+// until the backend tells us which topic it belongs to.
+type ThreadKey = Domain | "general";
+type Thread = { messages: Message[]; sessionId: string | null; failedTurn: Turn | null };
+const emptyThread = (): Thread => ({ messages: [], sessionId: null, failedTurn: null });
+
+function isDomain(value: unknown): value is Domain {
+  return supportAreas.some((item) => item.id === value);
+}
+
 export default function Home() {
   const [light, setLight] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  const [selected, setSelected] = useState<Domain | null>(null);
+  const [current, setCurrent] = useState<ThreadKey>("general");
+  const [threads, setThreads] = useState<Partial<Record<ThreadKey, Thread>>>({});
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [activeCrisis, setActiveCrisis] = useState<ChatReply | null>(null);
-  const [failedTurn, setFailedTurn] = useState<Turn | null>(null);
   const [resetError, setResetError] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
-  const sessionId = useRef<string | null>(null);
+  const threadsRef = useRef(threads); // latest threads for async code
   const messageId = useRef(0);
   const requestInProgress = useRef(false);
 
+  const thread = threads[current] ?? emptyThread();
+  const { messages, failedTurn } = thread;
+  const selected = current === "general" ? null : current;
   const lastMessage = messages.at(-1);
   const lastReply = lastMessage?.role === "assistant" ? lastMessage.reply : undefined;
-  const latestAssistant = messages.findLast((message) => message.role === "assistant");
-  const area = getSupportArea(selected ?? latestAssistant?.reply.domain);
+  const area = getSupportArea(selected);
   const quickReplies = (activeCrisis ?? lastReply)?.quick_replies ?? [];
 
   useEffect(() => {
@@ -144,69 +157,91 @@ export default function Home() {
   useEffect(() => {
     const log = logRef.current;
     log?.scrollTo({ top: log.scrollHeight });
-  }, [messages, busy, failedTurn]);
+  }, [messages, busy, failedTurn, current]);
 
-  function appendReply(reply: ChatReply) {
-    const entry: Message = { id: messageId.current++, role: "assistant", reply };
-    setMessages((current) => [...current, entry]);
+  function updateThreads(change: (all: Partial<Record<ThreadKey, Thread>>) => Partial<Record<ThreadKey, Thread>>) {
+    threadsRef.current = change(threadsRef.current);
+    setThreads(threadsRef.current);
   }
 
-  function selectArea(nextArea: SupportArea) {
-    if (nextArea.id === selected || requestInProgress.current || activeCrisis) return;
+  function updateThread(key: ThreadKey, change: (thread: Thread) => Thread) {
+    updateThreads((all) => ({ ...all, [key]: change(all[key] ?? emptyThread()) }));
+  }
 
-    setSelected(nextArea.id);
+  function nextId() {
+    return messageId.current++;
+  }
+
+  function openArea(nextArea: SupportArea, carry?: string) {
+    if (requestInProgress.current || activeCrisis) return;
+
+    setCurrent(nextArea.id);
     setChatOpen(true);
     setResetError(false);
-    setFailedTurn(null);
-    appendReply({ text: nextArea.prompt, reply_type: "followup", domain: nextArea.id, quick_replies: nextArea.options });
-    chatInputRef.current?.focus({ preventScroll: true });
+    // First visit to a tab: greet with the topic's own question and starter chips.
+    if (!threadsRef.current[nextArea.id]?.messages.length) {
+      const intro: Message = { id: nextId(), role: "assistant", reply: { text: nextArea.prompt, reply_type: "followup", domain: nextArea.id, quick_replies: nextArea.options } };
+      updateThread(nextArea.id, (t) => ({ ...t, messages: [intro] }));
+    }
+    if (carry) void sendMessage({ text: carry, domain: nextArea.id }, nextArea.id);
+    else chatInputRef.current?.focus({ preventScroll: true });
   }
 
-  async function sendMessage(turn: Turn, retry = false) {
+  async function sendMessage(turn: Turn, key: ThreadKey = current, retry = false) {
     if (!turn.text || requestInProgress.current) return;
 
     requestInProgress.current = true;
     setBusy(true);
     setChatOpen(true);
-    setFailedTurn(null);
     setResetError(false);
-
-    if (!retry) {
-      const entry: Message = { id: messageId.current++, role: "student", text: turn.text };
-      setMessages((current) => [...current, entry]);
-    }
+    updateThread(key, (t) => ({
+      ...t,
+      failedTurn: null,
+      messages: retry ? t.messages : [...t.messages, { id: nextId(), role: "student", text: turn.text }],
+    }));
 
     try {
+      const before = threadsRef.current[key] ?? emptyThread();
+      const previous = activeCrisis ?? before.messages.findLast((m) => m.role === "assistant")?.reply;
       let reply: ChatReply;
 
       if (supportApiUrl) {
-        if (!sessionId.current) {
+        let sessionId = before.sessionId;
+        if (!sessionId) {
           const session = await supportRequest("/api/session", { method: "POST" });
           const data = await session.json();
           if (typeof data.session_id !== "string" || !data.session_id) throw new Error("Missing session ID");
-          sessionId.current = data.session_id;
+          sessionId = data.session_id as string;
+          updateThread(key, (t) => ({ ...t, sessionId }));
         }
 
         const response = await supportRequest("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: sessionId.current, message: turn.text, selected_domain: turn.domain }),
+          body: JSON.stringify({ session_id: sessionId, message: turn.text, selected_domain: turn.domain }),
         });
-        reply = await response.json();
+        reply = fromApi(await response.json());
         if (typeof reply.text !== "string") throw new Error("Missing reply text");
       } else {
-        reply = getPreviewReply(turn.text, turn.domain, activeCrisis ?? lastReply);
+        reply = getPreviewReply(turn.text, turn.domain, previous);
         if (reply.reply_type !== "crisis") await new Promise((resolve) => setTimeout(resolve, 360));
       }
 
       if (reply.reply_type === "crisis") {
         setActiveCrisis({ ...reply, quick_replies: reply.quick_replies?.length ? reply.quick_replies : safetyChoices });
-      } else if (normalizeReply(turn.text) === "i'm safe") {
-        setActiveCrisis(null);
+      } else if (activeCrisis) {
+        setActiveCrisis(null); // any non-crisis reply ends the crisis path ("I'm safe")
       }
-      appendReply(reply);
+      updateThread(key, (t) => ({ ...t, messages: [...t.messages, { id: nextId(), role: "assistant", reply }] }));
+
+      // A chat started from the main search bar moves to the topic the backend found.
+      if (key === "general" && isDomain(reply.domain) && reply.reply_type !== "crisis") {
+        const target = reply.domain;
+        updateThreads((all) => ({ ...all, [target]: all.general, general: emptyThread() }));
+        setCurrent(target);
+      }
     } catch {
-      setFailedTurn(turn);
+      updateThread(key, (t) => ({ ...t, failedTurn: turn }));
     } finally {
       requestInProgress.current = false;
       setBusy(false);
@@ -222,6 +257,11 @@ export default function Home() {
     void sendMessage({ text, domain: selected });
   }
 
+  async function deleteSession(sessionId: string | null) {
+    if (sessionId) await supportRequest(`/api/session/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+  }
+
+  // Header button: forget every chat and go back to the welcome screen.
   async function startOver() {
     if (requestInProgress.current) return;
 
@@ -230,17 +270,12 @@ export default function Home() {
     setResetError(false);
 
     try {
-      if (sessionId.current) {
-        await supportRequest(`/api/session/${encodeURIComponent(sessionId.current)}`, { method: "DELETE" });
-        sessionId.current = null;
-      }
-
+      if (supportApiUrl) await Promise.all(Object.values(threadsRef.current).map((t) => deleteSession(t?.sessionId ?? null)));
+      updateThreads(() => ({}));
+      setCurrent("general");
       setChatOpen(false);
-      setMessages([]);
-      setSelected(null);
       setDraft("");
       setActiveCrisis(null);
-      setFailedTurn(null);
     } catch {
       setResetError(true);
     } finally {
@@ -249,8 +284,37 @@ export default function Home() {
     }
   }
 
+  // "Start over" chip: restart only the chat of the current tab.
+  async function restartThread() {
+    if (requestInProgress.current) return;
+    const key = current;
+    try {
+      if (supportApiUrl) await deleteSession(threadsRef.current[key]?.sessionId ?? null);
+    } catch {
+      setResetError(true);
+      return;
+    }
+    updateThread(key, () => emptyThread());
+    setActiveCrisis(null);
+    const tabArea = getSupportArea(key === "general" ? null : key);
+    if (tabArea) openArea(tabArea);
+    else setChatOpen(false);
+  }
+
   function handleQuickReply(text: string) {
-    if (normalizeReply(text) === "start over") void startOver();
+    const value = (activeCrisis ?? lastReply)?.actions?.[text];
+    const lastQuestion = messages.findLast((m) => m.role === "student");
+
+    if (value?.startsWith("switch:")) {
+      // "Ask in Accommodation": open that tab and ask the same question there.
+      const target = getSupportArea(value.slice("switch:".length) as Domain);
+      if (target) return openArea(target, lastQuestion?.role === "student" ? lastQuestion.text : undefined);
+    }
+    if (isDomain(value)) {
+      const target = getSupportArea(value);
+      if (target) return openArea(target);
+    }
+    if (normalizeReply(text) === "start over") void restartThread();
     else void sendMessage({ text, domain: selected });
   }
 
@@ -275,16 +339,22 @@ export default function Home() {
             <span className="avatar avatar--large"><Icon name={area?.icon ?? "chat"} /></span>
             <div><h1>{area?.label ?? "Student support"}</h1><p>{supportApiUrl ? "Automated student support" : "Preview chat · Automated responses"}</p></div>
           </div>
-          <TopicButtons selected={selected} onSelect={selectArea} disabled={busy || Boolean(activeCrisis)} />
+          <TopicButtons selected={selected} onSelect={(next) => openArea(next)} disabled={busy || Boolean(activeCrisis)} />
           {activeCrisis && (
             <aside className="crisis" role="alert">
               <Icon name="alert" />
               <div>
                 <strong>Get urgent help</strong>
                 <p>{emergencyMessage}</p>
-                {activeCrisis.crisis?.helplines?.map((line, index) => (
-                  <p key={`${line.name}-${index}`}><a href={phoneLink(line.number)}>{line.name} · {line.number}</a>{line.available_hours && ` · ${line.available_hours}`}</p>
-                ))}
+                <div className="crisis-lines">
+                  {activeCrisis.crisis?.helplines?.map((line, index) => (
+                    <a key={`${line.name}-${index}`} href={phoneLink(line.number)}>
+                      <span>{line.name}</span>
+                      <strong>{line.number}</strong>
+                      {line.available_hours && <small>{line.available_hours}</small>}
+                    </a>
+                  ))}
+                </div>
               </div>
             </aside>
           )}
@@ -309,7 +379,7 @@ export default function Home() {
               </div>
             )}
             {busy && <p className="chat-status" role="status"><span className="typing-dots" aria-hidden="true"><i /><i /><i /></span> One moment…</p>}
-            {failedTurn && !busy && <div className="chat-status" role="alert">Your message couldn’t be completed. <button className="chip" type="button" onClick={() => sendMessage(failedTurn, true)}>Try again</button></div>}
+            {failedTurn && !busy && <div className="chat-status" role="alert">Your message couldn’t be completed. <button className="chip" type="button" onClick={() => sendMessage(failedTurn, current, true)}>Try again</button></div>}
             {resetError && <p className="chat-status" role="alert">This session couldn’t be cleared. Try Start over again.</p>}
           </div>
           <div className="chat-composer">
@@ -322,7 +392,7 @@ export default function Home() {
           <h1>Uni Pal</h1>
           <p className="welcome-subtitle">Instant self-support for students.</p>
           <Composer draft={draft} setDraft={setDraft} onSend={handleSubmit} busy={busy} welcome />
-          <TopicButtons selected={selected} onSelect={selectArea} />
+          <TopicButtons selected={selected} onSelect={(next) => openArea(next)} />
         </main>
       )}
 

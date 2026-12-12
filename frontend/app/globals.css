@@ -127,7 +127,7 @@ button:not(:disabled) {
 }
 
 .welcome {
-  --hero-top: clamp(170px, 37.75svh, 372px);
+  --hero-top: clamp(140px, 27svh, 300px);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -157,7 +157,7 @@ button:not(:disabled) {
   background: linear-gradient(180deg, var(--title-start) 25%, var(--title-end) 100%);
   background-clip: text;
   color: transparent;
-  font-size: clamp(78px, 8.3vw, 154px);
+  font-size: clamp(72px, 7.2vw, 128px);
   font-weight: 600;
   letter-spacing: -.05em;
   line-height: 1;
@@ -411,7 +411,7 @@ button:not(:disabled) {
 
 .site--chat .site-header {
   position: relative;
-  width: min(calc(100% - 48px), 1040px);
+  width: min(calc(100% - 48px), 880px); /* same width as .chat, so edges line up */
   padding-top: 20px;
   padding-bottom: 18px;
 }
@@ -674,7 +674,7 @@ button:not(:disabled) {
   display: flex;
   flex: 0 0 auto;
   gap: 10px;
-  max-height: 25dvh;
+  max-height: 40dvh;
   margin: 12px 24px 0;
   padding: 11px 14px;
   overflow-y: auto;
@@ -694,7 +694,30 @@ button:not(:disabled) {
 
 .crisis strong { display: block; margin-bottom: 4px; }
 .crisis p { margin: 0; }
-.crisis a { display: inline-flex; align-items: center; min-height: 44px; }
+.crisis-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.crisis .crisis-lines a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--warning-line);
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.crisis .crisis-lines a:hover { background: color-mix(in srgb, var(--warning-line) 25%, transparent); }
+.crisis .crisis-lines strong { display: inline; margin: 0; font-weight: 650; white-space: nowrap; }
+.crisis-lines small { opacity: .75; font-size: 12px; }
 
 .help-dialog {
   position: fixed;
@@ -796,7 +819,13 @@ button:not(:disabled) {
     border-radius: 16px 16px 0 0;
   }
 
-  .chat-heading { padding: 14px 16px 10px; }
+  .chat-heading { padding: 12px 16px 8px; }
+  .chat-heading p { display: none; }
+  .chat-heading .avatar--large { width: 38px; height: 38px; border-radius: 12px; }
+  .crisis { max-height: none; padding: 10px 12px; }
+  .crisis-lines { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .crisis .crisis-lines a { flex-direction: column; align-items: flex-start; gap: 2px; min-height: 0; padding: 7px 10px; border-radius: 12px; }
+  .crisis .crisis-lines a span { font-size: 12px; }
   .chat .topics { padding: 3px 16px 10px; }
   .chat-log { padding: 15px 16px; }
   .message { max-width: 95%; }

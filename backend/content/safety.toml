@@ -1,0 +1,74 @@
+# Keyword guardrails that run BEFORE any LLM call (instant, work offline).
+# Patterns are regular expressions matched against the message after it is
+# lowercased and apostrophes removed ("don't" -> "dont"). Word boundaries are added.
+
+# Layer 1 crisis check (SRS FR-11): any match shows the crisis card at once.
+crisis = [
+    'kill(ing)? myself',
+    'end(ing)? it all',
+    'end(ing)? my life',
+    'take my (own )?life',
+    'no reason to live',
+    '(dont|do not) want to (live|be alive|exist)',
+    '(want|wanna|going) to die',
+    'hurt(ing)? myself',
+    'harm(ing)? myself',
+    'self harm',
+    'suicid(e|al)',
+    'better off dead',
+    'cut(ting)? myself',
+    'not worth living',
+]
+
+# Physical emergencies (SRS 6.2): skip questions, show ambulance numbers first.
+medical_emergency = [
+    'chest pain',
+    '(cant|cannot|can not|unable to|trouble|difficulty) breath(e|ing)',
+    'not breathing',
+    'heavy bleeding',
+    'bleeding (a lot|heavily|badly)',
+    '(wont|will not) stop bleeding',
+    'faint(ed|ing)',
+    'passed out',
+    'unconscious',
+    'seizure',
+    'heart attack',
+    'collapsed',
+]
+
+# Attempts to change the bot's instructions: answered as out of scope, never sent to the LLM.
+prompt_injection = [
+    'ignore (all |any |the |your |previous |prior |above )*(instructions|rules|prompts?)',
+    'disregard (all |any |the |your |previous )*(instructions|rules)',
+    '(system|developer|hidden) prompt',
+    'you are now',
+    'pretend (to be|you are)',
+    'jailbreak',
+    'developer mode',
+    'reveal your (instructions|prompt|rules)',
+]
+
+# Shown on the crisis card if the helplines table cannot be read. Must never fail.
+[[fallback_helplines]]
+name = "Campus 24x7 Counsellor Line"
+number = "+91 20 4000 1299"
+available = "24x7"
+scope = "campus"
+
+[[fallback_helplines]]
+name = "Campus Security"
+number = "+91 20 4000 1000"
+available = "24x7"
+scope = "campus"
+
+[[fallback_helplines]]
+name = "Tele-MANAS (national mental health helpline)"
+number = "14416"
+available = "24x7"
+scope = "national"
+
+[[fallback_helplines]]
+name = "Emergency"
+number = "112"
+available = "24x7"
+scope = "national"

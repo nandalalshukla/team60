@@ -1,0 +1,174 @@
+# Domains, sub-categories and special flows.
+# Keys MUST match the data guide (section 1.3 and 4.2) and the CSVs.
+# Slots, quick replies, contacts and rules live in the database, not here.
+# At startup the backend checks this file against the DB and logs any mismatch.
+
+# ---------------------------------------------------------------- domains
+# label: chip text | ask: question when the student taps the domain button
+# ack: first sentence of a template reply | offer: phrase for "Would you also like help with ..."
+# tone: extra instruction for the reply LLM in this domain
+
+[domains.health]
+label = "Health"
+ask = "Sorry you're dealing with this. What kind of health problem is it?"
+ack = "Sorry you're not feeling well."
+offer = "your health"
+tone = "Calm and caring. Never comment on what the illness might be, never suggest medicine or home remedies."
+
+[domains.health.sub_categories]
+general_illness = { label = "Feeling unwell", hint = "fever, cold, cough, headache, stomach upset" }
+injury = { label = "Injury", hint = "sprain, fracture, cut, twisted or broken body part" }
+specialist = { label = "Need a specialist", hint = "skin, eyes, teeth, ENT, bones" }
+medical_certificate = { label = "Medical certificate", hint = "medical certificate or medical leave" }
+medical_emergency = { label = "Emergency", hint = "chest pain, cannot breathe, heavy bleeding, fainting, unconscious" }
+
+[domains.mental_wellbeing]
+label = "Mental Wellbeing"
+ask = "Thank you for reaching out. What's been weighing on you?"
+ack = "Thank you for sharing that. It sounds hard, and it's good that you're talking about it."
+offer = "the stress"
+tone = "Gentle and slow. Your first sentence acknowledges the feeling. Never diagnose, never give therapy advice. Mention sessions are free and confidential if the facts say so."
+
+[domains.mental_wellbeing.sub_categories]
+stress = { label = "Stress or exam pressure", hint = "stress, pressure, overwhelmed, exam tension, workload" }
+anxiety_low_mood = { label = "Anxiety or low mood", hint = "anxiety, panic, sad, low mood, can't sleep, no motivation" }
+loneliness = { label = "Lonely or homesick", hint = "loneliness, homesickness, no friends, isolated" }
+relationships = { label = "Relationship or family", hint = "relationship, break-up, family problems" }
+
+[domains.finance]
+label = "Finance"
+ask = "Let's sort it out. What's the money issue about?"
+ack = "That sounds stressful, so let's get it sorted."
+offer = "the money side"
+tone = "Practical and reassuring. Never promise that a scheme, refund or waiver will be approved."
+
+[domains.finance.sub_categories]
+payment_failed = { label = "Payment failed", hint = "fee payment failed, money deducted but not reflected" }
+cannot_pay = { label = "Can't pay on time", hint = "cannot afford fees, need more time, installments" }
+late_fee = { label = "Late fee or fine", hint = "late fee, fine, penalty" }
+refund = { label = "Refund", hint = "caution deposit, excess fee or hostel refund" }
+scholarship = { label = "Scholarships", hint = "scholarship, scheme, fee waiver eligibility" }
+loan = { label = "Education loan", hint = "education loan, bank loan" }
+
+[domains.academics]
+label = "Academics"
+ask = "Sure. What's the academic issue?"
+ack = "That sounds frustrating."
+offer = "your studies"
+tone = "Clear and supportive. Never take sides against staff or students."
+
+[domains.academics.sub_categories]
+exam_issue = { label = "Exam problem", hint = "missed exam, exam clash, hall ticket, seating" }
+results_reval = { label = "Results or revaluation", hint = "results, marks, revaluation, re-checking" }
+attendance = { label = "Attendance shortage", hint = "low attendance, detained, attendance shortage" }
+faculty_issue = { label = "Faculty issue", hint = "professor not taking classes, unfair marking, staff behaviour" }
+ragging = { label = "Ragging or harassment", hint = "ragging, bullying, harassment by seniors, students or staff, even in the hostel" }
+
+[domains.accommodation]
+label = "Accommodation"
+ask = "Got it. What's the accommodation issue?"
+ack = "That's annoying, so let's get it reported."
+offer = "your accommodation"
+tone = "Practical. Tell the student what detail to give when they call."
+
+[domains.accommodation.sub_categories]
+hostel_complaint = { label = "Hostel complaint", hint = "electrical, water, food, Wi-Fi, cleanliness, furniture problem in a campus hostel" }
+room_change = { label = "Room change", hint = "room change or room allotment" }
+hostel_safety = { label = "Safety in hostel", hint = "feeling unsafe, theft, intruder in the hostel" }
+off_campus = { label = "PG or hostel outside", hint = "looking for a PG or private hostel near campus" }
+
+# Not a chip and never chosen by the router: only used for the Helpdesk card.
+[domains.general]
+label = "General"
+chip = false
+ask = "What can I help you with?"
+ack = "Thanks for telling me."
+offer = "something else"
+
+[domains.general.sub_categories]
+helpdesk = { label = "Student Helpdesk", hint = "anything else" }
+
+# ---------------------------------------------------------------- simple info topics (SRS 6.8)
+# key_date_type: answered from key_dates of that type. Others have their own lookups.
+[info_topics]
+fee_deadline = { hint = "last date / deadline to pay fees, late fee rule", key_date_type = "fee" }
+exam_date = { hint = "when exams start, general exam dates", key_date_type = "exam" }
+holiday = { hint = "holidays, vacations, breaks", key_date_type = "holiday" }
+revaluation = { hint = "revaluation deadline or window", key_date_type = "revaluation" }
+event = { hint = "workshops, events, meetups", key_date_type = "event" }
+admission = { hint = "when classes or the semester start", key_date_type = "admission" }
+exam_timetable = { hint = "next exam / exam timetable for a department and year or semester" }
+class_timetable = { hint = "class or lecture timetable" }
+office_hours = { hint = "office hours or location of a department or office" }
+policy = { hint = "any other factual question about university rules or procedures" }
+
+# ---------------------------------------------------------------- special flows
+# Sub-categories are written "domain.sub_category".
+[flows]
+helpdesk = "general.helpdesk"             # rule used for the Helpdesk fallback card
+medical_emergency = "health.medical_emergency"
+max_followups = 3                         # FR-32
+max_contacts = 2                          # contacts shown per answer
+kb_results = 4                            # knowledge-base chunks given to the reply LLM
+uncapped = ["finance.scholarship"]        # asks every slot, optional ones too, ignoring max_followups
+
+# Contact ids (contacts.id) added to every answer in a domain (SRS 6.3: 24x7 line).
+[flows.always_include]
+mental_wellbeing = ["c_mw_counsellor_24x7"]
+
+# Contacts for the "concern" reply and after "I'm safe".
+[flows.wellbeing_contacts]
+concern = ["c_mw_senior_counsellor", "c_mw_counsellor_24x7"]
+after_safe = ["c_mw_senior_counsellor"]
+
+# helplines.show_for rows to add as cards in these answers.
+[flows.helplines]
+"academics.ragging" = "ragging"
+"health.medical_emergency" = "medical"
+
+# First line before the first question of a sub-category.
+[flows.intros]
+"finance.scholarship" = "I'll ask a few quick questions. Your answers stay private and are deleted after this chat."
+
+# When a slot gets a value, continue in another sub-category (keeping answers).
+[[flows.handoffs]]
+from = "finance.cannot_pay"
+slot = "check_schemes"
+value = "yes"
+to = "finance.scholarship"
+
+[flows.schemes]
+sub_category = "finance.scholarship"
+
+[flows.hostels]
+sub_category = "accommodation.off_campus"
+gender_slot = "gender"
+budget_slot = "budget"
+
+[flows.specialists]
+sub_category = "health.specialist"
+slot = "specialty"
+# slot value -> health_providers.specialty
+map = { skin = "dermatology", eyes = "eye", teeth = "dental", ent = "ent", bones = "orthopaedic" }
+
+# Slot values that stand for a numeric range ("lo-hi", hi exclusive; "lo+" = no upper limit).
+[ranges.income_range]
+below_2l = "0-200000"
+2l_4l = "200000-400000"
+4l_6l = "400000-600000"
+6l_8l = "600000-800000"
+above_8l = "800000+"
+
+[ranges.budget]
+under_6000 = "0-6000"
+6000_10000 = "6000-10000"
+above_10000 = "10000+"
+
+# ---------------------------------------------------------------- departments
+# Names and codes come from the departments table; these are extra words students type.
+[department_aliases]
+comp = ["computer", "comp", "comps", "cse", "cs", "computer engg"]
+mech = ["mechanical", "mech"]
+extc = ["electronics", "electronic", "entc", "extc", "ece", "etc", "telecom"]
+comm = ["commerce", "bcom"]
+arts = ["arts", "art", "ba"]
