@@ -1,69 +1,345 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { Icon } from "./icons";
+import {
+  emergencyMessage,
+  getPreviewReply,
+  getSupportArea,
+  normalizeReply,
+  safetyChoices,
+  supportAreas,
+  supportApiUrl,
+  supportRequest,
+  type ChatReply,
+  type Contact,
+  type Domain,
+  type SupportArea,
+} from "./support";
+
+type Message = { id: number } & (
+  | { role: "student"; text: string }
+  | { role: "assistant"; reply: ChatReply }
+);
+
+type Turn = { text: string; domain: Domain | null };
+
+function Composer({ draft, setDraft, onSend, busy, welcome, inputRef }: {
+  draft: string;
+  setDraft: (value: string) => void;
+  onSend: (event: FormEvent<HTMLFormElement>) => void;
+  busy: boolean;
+  welcome?: boolean;
+  inputRef?: RefObject<HTMLInputElement | null>;
+}) {
+  const prompt = welcome ? "What do you need help with today?" : "Write a message…";
+
+  return (
+    <form className={`composer${welcome ? " composer--welcome" : ""}`} onSubmit={onSend}>
+      <span className="composer-surface" aria-hidden="true" />
+      <input ref={inputRef} aria-label={prompt} placeholder={prompt} value={draft} onChange={(event) => setDraft(event.target.value)} autoComplete="off" />
+      <button type="submit" aria-label={welcome ? "Start chat" : "Send message"} disabled={busy || !draft.trim()}>
+        <Icon name={welcome ? "search" : "arrow"} />
+      </button>
+    </form>
+  );
+}
+
+function TopicButtons({ selected, disabled, onSelect }: {
+  selected: Domain | null;
+  disabled?: boolean;
+  onSelect: (area: SupportArea) => void;
+}) {
+  return (
+    <nav className="topics" aria-label="Support topics">
+      {supportAreas.map((area) => (
+        <button key={area.id} type="button" className="chip topic" aria-pressed={selected === area.id} disabled={disabled} onClick={() => onSelect(area)}>
+          <Icon name={area.icon} />
+          {area.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function phoneLink(phone: string) {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
+
+function ContactCard({ contact }: { contact: Contact }) {
+  const office = [contact.office_location, contact.hours].filter(Boolean).join(" · ");
+  const role = [contact.role, contact.department].filter(Boolean).join(" · ");
+
+  return (
+    <article className="resource">
+      <h3>{contact.name}</h3>
+      {role && <p>{role}</p>}
+      {office && <p>{office}</p>}
+      {contact.what_to_bring && <p><strong>Mention or bring</strong> {contact.what_to_bring}</p>}
+      <div className="resource-actions">
+        {contact.phone && <a href={phoneLink(contact.phone)}>Call <span>{contact.phone}</span></a>}
+        {contact.email && <a href={`mailto:${contact.email}`}>Email <span>{contact.email}</span></a>}
+      </div>
+    </article>
+  );
+}
+
+function ReplyResources({ reply }: { reply: ChatReply }) {
+  return (
+    <>
+      {reply.contacts?.map((contact, index) => <ContactCard key={`${contact.name}-${index}`} contact={contact} />)}
+      {reply.schemes?.map((scheme, index) => (
+        <article className="resource" key={`${scheme.name}-${index}`}>
+          <h3>{scheme.name}</h3>
+          {scheme.benefit && <p>{scheme.benefit}</p>}
+          {scheme.eligibility && <p><strong>{scheme.eligibility}</strong>{scheme.reason && ` · ${scheme.reason}`}</p>}
+          {scheme.deadline && <p>Apply by {scheme.deadline}</p>}
+        </article>
+      ))}
+      {reply.places?.map((place, index) => (
+        <article className="resource" key={`${place.name}-${index}`}>
+          <h3>{place.name}</h3>
+          <p>{[place.distance, place.rent, place.specialty].filter(Boolean).join(" · ")}</p>
+          <div className="resource-actions">
+            {place.phone && <a href={phoneLink(place.phone)}>Call <span>{place.phone}</span></a>}
+            {place.maps_url && /^https?:\/\//i.test(place.maps_url) && <a href={place.maps_url} target="_blank" rel="noreferrer">Open in Maps</a>}
+          </div>
+        </article>
+      ))}
+    </>
+  );
+}
 
 export default function Home() {
+  const [light, setLight] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [selected, setSelected] = useState<Domain | null>(null);
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [activeCrisis, setActiveCrisis] = useState<ChatReply | null>(null);
+  const [failedTurn, setFailedTurn] = useState<Turn | null>(null);
+  const [resetError, setResetError] = useState(false);
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const chatInputRef = useRef<HTMLInputElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const sessionId = useRef<string | null>(null);
+  const messageId = useRef(0);
+  const requestInProgress = useRef(false);
+
+  const lastMessage = messages.at(-1);
+  const lastReply = lastMessage?.role === "assistant" ? lastMessage.reply : undefined;
+  const latestAssistant = messages.findLast((message) => message.role === "assistant");
+  const area = getSupportArea(selected ?? latestAssistant?.reply.domain);
+  const quickReplies = (activeCrisis ?? lastReply)?.quick_replies ?? [];
+
+  useEffect(() => {
+    if (chatOpen) {
+      window.scrollTo(0, 0);
+      chatInputRef.current?.focus({ preventScroll: true });
+    }
+  }, [chatOpen]);
+
+  useEffect(() => {
+    const log = logRef.current;
+    log?.scrollTo({ top: log.scrollHeight });
+  }, [messages, busy, failedTurn]);
+
+  function appendReply(reply: ChatReply) {
+    const entry: Message = { id: messageId.current++, role: "assistant", reply };
+    setMessages((current) => [...current, entry]);
+  }
+
+  function selectArea(nextArea: SupportArea) {
+    if (nextArea.id === selected || requestInProgress.current || activeCrisis) return;
+
+    setSelected(nextArea.id);
+    setChatOpen(true);
+    setResetError(false);
+    setFailedTurn(null);
+    appendReply({ text: nextArea.prompt, reply_type: "followup", domain: nextArea.id, quick_replies: nextArea.options });
+    chatInputRef.current?.focus({ preventScroll: true });
+  }
+
+  async function sendMessage(turn: Turn, retry = false) {
+    if (!turn.text || requestInProgress.current) return;
+
+    requestInProgress.current = true;
+    setBusy(true);
+    setChatOpen(true);
+    setFailedTurn(null);
+    setResetError(false);
+
+    if (!retry) {
+      const entry: Message = { id: messageId.current++, role: "student", text: turn.text };
+      setMessages((current) => [...current, entry]);
+    }
+
+    try {
+      let reply: ChatReply;
+
+      if (supportApiUrl) {
+        if (!sessionId.current) {
+          const session = await supportRequest("/api/session", { method: "POST" });
+          const data = await session.json();
+          if (typeof data.session_id !== "string" || !data.session_id) throw new Error("Missing session ID");
+          sessionId.current = data.session_id;
+        }
+
+        const response = await supportRequest("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId.current, message: turn.text, selected_domain: turn.domain }),
+        });
+        reply = await response.json();
+        if (typeof reply.text !== "string") throw new Error("Missing reply text");
+      } else {
+        reply = getPreviewReply(turn.text, turn.domain, activeCrisis ?? lastReply);
+        if (reply.reply_type !== "crisis") await new Promise((resolve) => setTimeout(resolve, 360));
+      }
+
+      if (reply.reply_type === "crisis") {
+        setActiveCrisis({ ...reply, quick_replies: reply.quick_replies?.length ? reply.quick_replies : safetyChoices });
+      } else if (normalizeReply(turn.text) === "i'm safe") {
+        setActiveCrisis(null);
+      }
+      appendReply(reply);
+    } catch {
+      setFailedTurn(turn);
+    } finally {
+      requestInProgress.current = false;
+      setBusy(false);
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text || requestInProgress.current) return;
+
+    setDraft("");
+    void sendMessage({ text, domain: selected });
+  }
+
+  async function startOver() {
+    if (requestInProgress.current) return;
+
+    requestInProgress.current = true;
+    setBusy(true);
+    setResetError(false);
+
+    try {
+      if (sessionId.current) {
+        await supportRequest(`/api/session/${encodeURIComponent(sessionId.current)}`, { method: "DELETE" });
+        sessionId.current = null;
+      }
+
+      setChatOpen(false);
+      setMessages([]);
+      setSelected(null);
+      setDraft("");
+      setActiveCrisis(null);
+      setFailedTurn(null);
+    } catch {
+      setResetError(true);
+    } finally {
+      setBusy(false);
+      requestInProgress.current = false;
+    }
+  }
+
+  function handleQuickReply(text: string) {
+    if (normalizeReply(text) === "start over") void startOver();
+    else void sendMessage({ text, domain: selected });
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className={`site${chatOpen ? " site--chat" : ""}`} data-theme={light ? "light" : "dark"}>
+      <header className="site-header">
+        {chatOpen && <div className="chat-brand"><span className="avatar"><Icon name="chat" /></span> Uni Pal</div>}
+        <div className="site-actions">
+          {chatOpen && <button className="icon-button" type="button" aria-label="Start over" title="Start over" disabled={busy} onClick={startOver}><Icon name="reset" /></button>}
+          <button className="icon-button" type="button" aria-label={light ? "Switch to dark mode" : "Switch to light mode"} title={light ? "Dark mode" : "Light mode"} onClick={() => setLight(!light)}>
+            <Icon name={light ? "sun" : "moon"} />
+          </button>
+          <button className="icon-button" type="button" aria-label="About Uni Pal and urgent help" title="Help" onClick={() => dialogRef.current?.showModal()}>
+            <Icon name="help" />
+          </button>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      {chatOpen ? (
+        <main className="chat" aria-label="Student support chat">
+          <div className="chat-heading">
+            <span className="avatar avatar--large"><Icon name={area?.icon ?? "chat"} /></span>
+            <div><h1>{area?.label ?? "Student support"}</h1><p>{supportApiUrl ? "Automated student support" : "Preview chat · Automated responses"}</p></div>
+          </div>
+          <TopicButtons selected={selected} onSelect={selectArea} disabled={busy || Boolean(activeCrisis)} />
+          {activeCrisis && (
+            <aside className="crisis" role="alert">
+              <Icon name="alert" />
+              <div>
+                <strong>Get urgent help</strong>
+                <p>{emergencyMessage}</p>
+                {activeCrisis.crisis?.helplines?.map((line, index) => (
+                  <p key={`${line.name}-${index}`}><a href={phoneLink(line.number)}>{line.name} · {line.number}</a>{line.available_hours && ` · ${line.available_hours}`}</p>
+                ))}
+              </div>
+            </aside>
+          )}
+          <div className="chat-log" ref={logRef} role="log" aria-label="Conversation" tabIndex={0}>
+            {messages.map((message) => message.role === "student" ? (
+              <div className="message message--student" key={message.id}>
+                <span className="message-author">You</span><p className="bubble">{message.text}</p>
+              </div>
+            ) : (
+              <div className="message message--assistant" key={message.id}>
+                <span className="avatar"><Icon name={getSupportArea(message.reply.domain)?.icon ?? "chat"} /></span>
+                <div className="message-content">
+                  <span className="message-author">{getSupportArea(message.reply.domain)?.label ?? "Uni Pal"}</span>
+                  <p className="bubble">{message.reply.text}</p>
+                  <ReplyResources reply={message.reply} />
+                </div>
+              </div>
+            ))}
+            {!busy && quickReplies.length > 0 && (
+              <div className="quick-replies" aria-label="Suggested replies">
+                {quickReplies.map((text, index) => <button className="chip" type="button" key={`${text}-${index}`} onClick={() => handleQuickReply(text)}>{text}</button>)}
+              </div>
+            )}
+            {busy && <p className="chat-status" role="status"><span className="typing-dots" aria-hidden="true"><i /><i /><i /></span> One moment…</p>}
+            {failedTurn && !busy && <div className="chat-status" role="alert">Your message couldn’t be completed. <button className="chip" type="button" onClick={() => sendMessage(failedTurn, true)}>Try again</button></div>}
+            {resetError && <p className="chat-status" role="alert">This session couldn’t be cleared. Try Start over again.</p>}
+          </div>
+          <div className="chat-composer">
+            <Composer draft={draft} setDraft={setDraft} onSend={handleSubmit} busy={busy} inputRef={chatInputRef} />
+            <p>No sign-in required. <button type="button" onClick={() => dialogRef.current?.showModal()}>Need urgent help?</button></p>
+          </div>
+        </main>
+      ) : (
+        <main className="welcome">
+          <h1>Uni Pal</h1>
+          <p className="welcome-subtitle">Instant self-support for students.</p>
+          <Composer draft={draft} setDraft={setDraft} onSend={handleSubmit} busy={busy} welcome />
+          <TopicButtons selected={selected} onSelect={selectArea} />
+        </main>
+      )}
+
+      <dialog ref={dialogRef} className="help-dialog" aria-labelledby="help-title">
+        <div className="help-heading">
+          <span className="avatar avatar--large"><Icon name="help" /></span>
+          <form method="dialog"><button className="icon-button" type="submit" aria-label="Close help"><Icon name="close" /></button></form>
         </div>
-      </main>
+        <h2 id="help-title">About Uni Pal</h2>
+        <p>Uni Pal helps you find the right kind of student support. Choose a topic or start by telling us what’s on your mind.</p>
+        <p>{supportApiUrl ? "You’re chatting with automated support. For professional advice, reach out to your university’s support team." : "This preview uses scripted replies. Your messages stay in this tab and are cleared when you reload or start over."}</p>
+        <section className="help-urgent">
+          <h3>Need urgent help?</h3>
+          <p>{emergencyMessage}</p>
+          <a href="https://www.who.int/news-room/questions-and-answers/item/suicide" target="_blank" rel="noreferrer">Emergency guidance from WHO</a>
+        </section>
+      </dialog>
     </div>
   );
 }

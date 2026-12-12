@@ -1,0 +1,149 @@
+export const supportAreas = [
+  {
+    id: "mental_wellbeing",
+    label: "Mental wellbeing",
+    icon: "heart",
+    prompt: "What’s been weighing on you lately? Share as much as you feel comfortable with.",
+    options: ["I feel overwhelmed", "I feel lonely", "I’d like to speak to someone"],
+    pattern: /\b(stress\w*|anxious|anxiety|overwhelmed|lonely|homesick\w*|depress\w*|low mood|mental health|sleep|counsell?or|counselling)\b/i,
+    nextStep: "You can contact your university’s student counselling or wellbeing team and ask how to arrange a first appointment. You can start by saying what’s been difficult and what kind of support you’d like.",
+  },
+  {
+    id: "academics",
+    label: "Academics",
+    icon: "book",
+    prompt: "Is this about classes, coursework, or exams? Tell me what you’re trying to sort out.",
+    options: ["An exam or result", "An assignment deadline", "Attendance or classes"],
+    pattern: /\b(exams?|assignments?|class(?:es)?|attendance|grades?|results?|coursework|professor)\b/i,
+    nextStep: "Your department office or academic adviser can explain the process for your course. If you’re asking about an exam or results, start with the exam office. Include the course name and any upcoming deadline when you reach out.",
+  },
+  {
+    id: "health",
+    label: "Health",
+    icon: "health",
+    prompt: "Are you looking for the campus clinic, help getting an appointment, or other health services?",
+    options: ["Find the campus clinic", "Book an appointment"],
+    pattern: /\b(clinic|doctor|fever|injur\w*|sick|health|hospital|illness)\b/i,
+    nextStep: "Look for student health services on your university website. The campus clinic can confirm its hours, appointment process, and where to go if the clinic is closed.",
+  },
+  {
+    id: "finance",
+    label: "Finance",
+    icon: "wallet",
+    prompt: "What would you like help with? We can start with fees, scholarships, or something else.",
+    options: ["A fee payment", "Scholarships or financial aid", "A refund"],
+    pattern: /\b(fees?|scholarships?|payment|refund|loans?|financ\w*|tuition|money)\b/i,
+    nextStep: "The student accounts office is a good starting point for payments and refunds. For scholarships or help with fees, ask the financial aid office about available options and deadlines.",
+  },
+  {
+    id: "accommodation",
+    label: "Accommodation",
+    icon: "home",
+    prompt: "Is this about where you live now, or finding somewhere to stay?",
+    options: ["Report a room issue", "Find student housing"],
+    pattern: /\b(hostel|housing|dorm|accommodation|roommate|warden|rent|water|wifi|wi-fi|maintenance)\b/i,
+    nextStep: "Your residence office can help with room issues and explain how to report maintenance. If you’re looking for a place to stay, ask the accommodation office about availability and application dates.",
+  },
+] as const;
+
+export type SupportArea = (typeof supportAreas)[number];
+export type Domain = SupportArea["id"];
+
+export type Contact = {
+  name: string;
+  role?: string;
+  department?: string;
+  phone?: string;
+  email?: string;
+  office_location?: string;
+  hours?: string;
+  what_to_bring?: string;
+};
+
+export type ChatReply = {
+  text: string;
+  reply_type: "followup" | "answer" | "info" | "crisis" | "clarify" | "fallback";
+  domain?: Domain | null;
+  quick_replies?: readonly string[];
+  contacts?: Contact[];
+  schemes?: {
+    name: string;
+    benefit?: string;
+    eligibility?: string;
+    reason?: string;
+    deadline?: string;
+  }[];
+  places?: {
+    name: string;
+    distance?: string;
+    rent?: string;
+    specialty?: string;
+    phone?: string;
+    maps_url?: string;
+  }[];
+  crisis?: { helplines?: { name: string; number: string; available_hours?: string }[] } | null;
+};
+
+export const emergencyMessage = "If you or someone else is in immediate danger, contact your local emergency services now.";
+export const safetyChoices = ["I’m safe", "I’m not safe"];
+
+export function getSupportArea(domain?: Domain | null) {
+  return supportAreas.find((area) => area.id === domain);
+}
+
+export function normalizeReply(text: string) {
+  return text.trim().toLowerCase().replaceAll("’", "'");
+}
+
+export function getPreviewReply(text: string, selectedDomain: Domain | null, previous?: ChatReply): ChatReply {
+  const normalized = normalizeReply(text);
+
+  if (normalized === "i'm safe" && previous?.reply_type === "crisis") {
+    return {
+      text: "Thank you for telling me. If you can, let someone you trust know how you’re feeling. Your university’s student counselling team can help you find ongoing support.",
+      reply_type: "answer",
+      domain: "mental_wellbeing",
+    };
+  }
+
+  const urgent = /\b(suicid\w*|self[- ]harm|(?:kill|hurt|harm) myself|end (?:it all|my life)|(?:do not|don't) want to (?:live|wake up)|no reason to live|wish i could (?:disappear|die)|chest pain|(?:cannot|can't) breathe|heavy bleeding)\b/i;
+  if (previous?.reply_type === "crisis" || normalized === "i'm not safe" || urgent.test(normalized)) {
+    return {
+      text: "You deserve support right now. If you can, tell someone you trust what’s happening and ask them to stay with you. Are you safe right now?",
+      reply_type: "crisis",
+      quick_replies: safetyChoices,
+    };
+  }
+
+  const area = getSupportArea(selectedDomain)
+    ?? supportAreas.find((item) => item.pattern.test(text))
+    ?? getSupportArea(previous?.domain);
+
+  if (!area) {
+    return {
+      text: "Thanks for sharing that. Which area of student support feels closest to what you need?",
+      reply_type: "clarify",
+    };
+  }
+
+  if (previous?.domain === area.id && previous.reply_type === "followup") {
+    return { text: area.nextStep, reply_type: "answer", domain: area.id };
+  }
+
+  return { text: area.prompt, reply_type: "followup", domain: area.id, quick_replies: area.options };
+}
+
+export const supportApiUrl = process.env.NEXT_PUBLIC_SUPPORT_API_URL?.trim().replace(/\/+$/, "");
+
+export async function supportRequest(path: string, options: RequestInit) {
+  const response = await fetch(`${supportApiUrl}${path}`, {
+    ...options,
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (!response.ok && !(options.method === "DELETE" && response.status === 404)) {
+    throw new Error(`Support API returned ${response.status}`);
+  }
+
+  return response;
+}
