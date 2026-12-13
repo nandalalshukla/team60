@@ -8,6 +8,8 @@ Sahay gives students a place to talk through what’s weighing on them and find 
 
 ![Sahay architecture showing the web and Telegram channels, Azure Docker deployment, safety-first counselling pipeline, Neon Postgres, and Gemini quota failover](docs/architecture.svg)
 
+![Icon-based Sahay architecture with separate request–response cycles for the web and Telegram](docs/request-response.svg)
+
 Both channels share the FastAPI counselling engine. It checks for urgent safety needs first, keeps a conversation with each guide, and grounds campus answers in stored records. When Gemini hits quota, the backend can retry with another key while keeping the conversation context.
 
 ## Run locally

@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="850" viewBox="0 0 1280 850" role="img" aria-labelledby="overview-title overview-desc">
+<title id="overview-title">Sahay architecture and request–response cycles</title>
+<desc id="overview-desc">Web and Telegram traffic enters Caddy on an Azure VM. Caddy serves the Next.js app and proxies API traffic to FastAPI. The shared engine checks safety, routes the turn and composes a reply using Gemini and campus data in Neon PostgreSQL. The two sequence diagrams show how the browser receives JSON and renders a reply, and how Telegram receives a webhook acknowledgement before a worker retrieves the queued update and sends the reply through the Bot API.</desc>
+<metadata>Brand icons from Simple Icons (https://simpleicons.org/). Azure Virtual Machine icon from Microsoft Azure Architecture Center (https://learn.microsoft.com/en-us/azure/architecture/icons/).</metadata>
+<defs>
+<symbol id="azurevm" viewBox="0 0 18 18"><defs><linearGradient id="f34d9569-2bd0-4002-8f16-3d01d8106cb5" x1="8.88" y1="12.21" x2="8.88" y2="0.21" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0078d4" /><stop offset="0.82" stop-color="#5ea0ef" /></linearGradient><linearGradient id="bdb45a0b-eb58-4970-a60a-fb2ce314f866" x1="8.88" y1="16.84" x2="8.88" y2="12.21" gradientUnits="userSpaceOnUse"><stop offset="0.15" stop-color="#ccc" /><stop offset="1" stop-color="#707070" /></linearGradient></defs><rect x="-0.12" y="0.21" width="18" height="12" rx="0.6" fill="url(#f34d9569-2bd0-4002-8f16-3d01d8106cb5)" /><polygon points="11.88 4.46 11.88 7.95 8.88 9.71 8.88 6.21 11.88 4.46" fill="#50e6ff" /><polygon points="11.88 4.46 8.88 6.22 5.88 4.46 8.88 2.71 11.88 4.46" fill="#c3f1ff" /><polygon points="8.88 6.22 8.88 9.71 5.88 7.95 5.88 4.46 8.88 6.22" fill="#9cebff" /><polygon points="5.88 7.95 8.88 6.21 8.88 9.71 5.88 7.95" fill="#c3f1ff" /><polygon points="11.88 7.95 8.88 6.21 8.88 9.71 11.88 7.95" fill="#9cebff" /><path d="M12.49,15.84c-1.78-.28-1.85-1.56-1.85-3.63H7.11c0,2.07-.06,3.35-1.84,3.63a1,1,0,0,0-.89,1h9A1,1,0,0,0,12.49,15.84Z" fill="url(#bdb45a0b-eb58-4970-a60a-fb2ce314f866)" /></symbol>
+<symbol id="caddy" viewBox="0 0 24 24"><path d="M11.094.47c-.842 0-1.696.092-2.552.288a11.37 11.37 0 0 0-4.87 2.423 10.632 10.632 0 0 0-2.36 2.826A10.132 10.132 0 0 0 .305 8.582c-.398 1.62-.4 3.336-.043 5.048.085.405.183.809.31 1.212a11.85 11.85 0 0 0 1.662 3.729 3.273 3.273 0 0 0-.086.427 3.323 3.323 0 0 0 2.848 3.71 3.279 3.279 0 0 0 1.947-.346c1.045.51 2.17.864 3.339 1.04a11.66 11.66 0 0 0 4.285-.155 11.566 11.566 0 0 0 4.936-2.485 10.643 10.643 0 0 0 2.352-2.894 11.164 11.164 0 0 0 1.356-4.424 11.214 11.214 0 0 0-.498-4.335c.175-.077.338-.175.486-.293a.444.444 89.992 0 0 .001 0c.402-.322.693-.794.777-1.342a2.146 2.146 0 0 0-1.79-2.434 2.115 2.115 0 0 0-1.205.171c-.038-.043-.078-.086-.113-.13a11.693 11.693 0 0 0-3.476-2.93 13.348 13.348 0 0 0-1.76-.81 13.55 13.55 0 0 0-2.06-.613A12.121 12.121 0 0 0 11.093.47Zm.714.328c.345-.004.688.01 1.028.042a9.892 9.892 0 0 1 2.743.639c.984.39 1.89.958 2.707 1.632.803.662 1.502 1.45 2.091 2.328.026.039.048.08.07.12a2.12 2.12 0 0 0-.435 2.646c-.158.114-.97.692-1.634 1.183-.414.308-.733.557-.733.557l.581.68s.296-.276.665-.638c.572-.562 1.229-1.233 1.395-1.403a2.122 2.122 0 0 0 1.907.677 11.229 11.229 0 0 1-.013 4.046 11.41 11.41 0 0 1-1.475 3.897 12.343 12.343 0 0 1-2.079 2.587c-1.19 1.125-2.633 2.022-4.306 2.531a10.826 10.826 0 0 1-3.973.484 11.04 11.04 0 0 1-3.057-.652 3.304 3.304 0 0 0 1.417-2.294 3.275 3.275 0 0 0-.294-1.842c.18-.162.403-.363.656-.6 1.015-.955 2.353-2.303 2.353-2.303l-.47-.599s-1.63.972-2.801 1.728c-.307.198-.573.378-.777.517a3.273 3.273 0 0 0-1.516-.611c-1.507-.198-2.927.672-3.487 2.017a10.323 10.323 0 0 1-.695-1.078A10.92 10.92 0 0 1 .728 14.8a10.35 10.35 0 0 1-.2-1.212c-.164-1.653.103-3.258.629-4.754a12.95 12.95 0 0 1 1.087-2.288c.57-.968 1.248-1.872 2.069-2.656A11.013 11.013 0 0 1 11.808.797Zm-.147 3.257a3.838 3.838 0 0 0-3.82 3.82v2.36h-.94c-.751 0-1.377.625-1.377 1.377v3.8h1.46v-3.718h9.354v6.264H10.02v1.46h6.4c.751 0 1.377-.625 1.377-1.377v-6.43c0-.751-.626-1.377-1.377-1.377h-.94v-2.36a3.838 3.838 0 0 0-3.82-3.819zm0 1.46a2.371 2.371 0 0 1 2.36 2.36v2.36H9.3v-2.36a2.372 2.372 0 0 1 2.36-2.36zm10.141.392a1.253 1.253 0 0 1 1.296 1.434c-.049.319-.217.59-.453.78-.266.213-.61.318-.968.264a1.253 1.253 0 0 1-1.045-1.42 1.255 1.255 0 0 1 1.17-1.058zM5.384 17.425a2.02 2.02 0 0 1 1.917 1.298c.116.3.159.628.114.967a2.015 2.015 0 0 1-2.249 1.728 2.016 2.016 0 0 1-1.727-2.25 2.017 2.017 0 0 1 1.945-1.743z" fill="currentColor" /></symbol>
+<symbol id="docker" viewBox="0 0 24 24"><path d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" fill="currentColor" /></symbol>
+<symbol id="fastapi" viewBox="0 0 24 24"><path d="M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896" fill="currentColor" /></symbol>
+<symbol id="googlegemini" viewBox="0 0 24 24"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81" fill="currentColor" /></symbol>
+<symbol id="langchain" viewBox="0 0 24 24"><path d="M13.796 0a6.93 6.93 0 0 0-4.91 2.019L5.451 5.455l3.273 3.27 3.432-3.432a2.284 2.284 0 0 1 3.277 0 2.28 2.28 0 0 1 0 3.275L12 12.001l3.273 3.273 3.433-3.435c2.692-2.692 2.692-7.127 0-9.82A6.92 6.92 0 0 0 13.796 0m-5.07 8.728-3.433 3.434c-2.692 2.693-2.692 7.126 0 9.819A6.92 6.92 0 0 0 10.203 24a6.93 6.93 0 0 0 4.911-2.02l3.432-3.432-3.271-3.272-3.433 3.433a2.284 2.284 0 0 1-3.277 0 2.28 2.28 0 0 1 0-3.276L12 12z" fill="currentColor" /></symbol>
+<symbol id="nextdotjs" viewBox="0 0 24 24"><path d="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z" fill="currentColor" /></symbol>
+<symbol id="postgresql" viewBox="0 0 24 24"><path d="M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z" fill="currentColor" /></symbol>
+<symbol id="telegram" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" fill="currentColor" /></symbol>
+<symbol id="screen" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2ZM2 8h20m-15 14h10m-5-3.5V22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2.4 20 6v5.6c0 4.3-3.2 7.7-8 10-4.8-2.3-8-5.7-8-10V6l8-3.6Zm-3.3 9.8 2.2 2.2 4.7-4.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="split" viewBox="0 0 24 24"><path d="M4 12h5c6 0 3-6 8-6h3m-3-3 3 3-3 3M9 12c6 0 3 6 8 6h3m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M5 3.6h14a2.2 2.2 0 0 1 2.2 2.2v9a2.2 2.2 0 0 1-2.2 2.2h-7.3l-5.3 3.4V17H5a2.2 2.2 0 0 1-2.2-2.2v-9A2.2 2.2 0 0 1 5 3.6ZM7 8h10M7 12.5h6" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="worker" viewBox="0 0 24 24"><path d="M8 5 5 8l3 3m8-6 3 3-3 3M5 8h14M3 16h18m-11 4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<marker id="blue" markerWidth="11" markerHeight="11" refX="9" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10 2.6 5Z" fill="#285fb3"/></marker>
+<marker id="purple" markerWidth="11" markerHeight="11" refX="9" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10 2.6 5Z" fill="#7146a2"/></marker>
+<marker id="slate" markerWidth="10" markerHeight="10" refX="9" refY="5" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10 2.6 5Z" fill="#607796"/></marker>
+</defs>
+<style>
+text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #142945; }
+.canvas { fill: #f7f9fd; }
+.header { fill: #fff; }
+.cloud { fill: #eaf2ff; stroke: #b7ccef; stroke-width: 1.5; }
+.card, .panel { fill: #fff; stroke: #cbd9ed; stroke-width: 1.3; }
+.engine { fill: #fff; stroke: #749ad4; stroke-width: 1.5; }
+.iconplate, .actor { fill: #eef4fd; }
+.actor { stroke: #d3dff3; stroke-width: 1.2; }
+.title { font-size: 39px; font-weight: 750; letter-spacing: -.75px; }
+.subtitle { font-size: 18px; fill: #455d78; }
+.cloudTitle, .nodeTitle { font-size: 17px; font-weight: 750; }
+.engineTitle, .panelTitle { font-size: 22px; font-weight: 750; }
+.label { font-size: 16px; font-weight: 650; }
+.small { font-size: 14px; fill: #455d78; }
+.actorLabel { font-size: 15px; font-weight: 700; }
+.message, .replyLabel { font-size: 14px; font-weight: 650; }
+.message { fill: #204d91; }
+.replyLabel { fill: #67398e; }
+.wire, .reply, .dep, .lifeline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wire { stroke: #285fb3; stroke-width: 2.2; }
+.reply { stroke: #7146a2; stroke-width: 2.2; stroke-dasharray: 6 4; }
+.dep { stroke: #607796; stroke-width: 2; stroke-dasharray: 4 4; }
+.lifeline { stroke: #c6d4e9; stroke-width: 1.5; }
+</style>
+<rect width="1280" height="850" class="canvas"/>
+<rect width="1280" height="107" class="header"/>
+<path d="M0 106.5H1280" stroke="#dbe5f3"/>
+<rect x="36" y="28" width="56" height="56" rx="16" fill="#deebff"/>
+<use href="#chat" xlink:href="#chat" x="49" y="41" width="30" height="30" style="color:#285fb3"/>
+<text x="108" y="58" class="title">Sahay system architecture</text>
+<text x="109" y="85" class="subtitle">Web and Telegram request–response paths</text>
+<path d="M1002 52 H1039" class="wire" marker-end="url(#blue)"/>
+<text x="1048" y="57" class="small">Request</text>
+<path d="M1134 52 H1171" class="reply" marker-end="url(#purple)"/>
+<text x="1180" y="57" class="small">Response</text>
+<rect x="242" y="132" width="758" height="281" rx="19" class="cloud"/>
+<use href="#azurevm" xlink:href="#azurevm" x="262" y="148" width="24" height="24"/>
+<text x="294" y="166" class="cloudTitle">Azure VM</text>
+<use href="#docker" xlink:href="#docker" x="820" y="151" width="24" height="24" style="color:#1d63b5"/>
+<text x="851" y="166" class="label">Docker Compose</text>
+<rect x="37" y="198" width="174" height="77" rx="14" class="card"/>
+<rect x="49" y="216" width="40" height="40" rx="11" class="iconplate"/>
+<use href="#screen" xlink:href="#screen" x="57" y="224" width="24" height="24" style="color:#285fb3"/>
+<text x="99" y="231" class="nodeTitle">Browser</text>
+<text x="99" y="252" class="small">Student web app</text>
+<rect x="37" y="304" width="174" height="77" rx="14" class="card"/>
+<rect x="49" y="322" width="40" height="40" rx="11" class="iconplate"/>
+<use href="#telegram" xlink:href="#telegram" x="57" y="330" width="24" height="24" style="color:#1683b7"/>
+<text x="99" y="337" class="nodeTitle">Telegram</text>
+<text x="99" y="358" class="small">Student chat</text>
+<rect x="269" y="244" width="151" height="77" rx="14" class="card"/>
+<rect x="281" y="262" width="40" height="40" rx="11" class="iconplate"/>
+<use href="#caddy" xlink:href="#caddy" x="289" y="270" width="24" height="24" style="color:#096e80"/>
+<text x="331" y="277" class="nodeTitle">Caddy</text>
+<text x="331" y="298" class="small">HTTPS :443</text>
+<rect x="478" y="187" width="162" height="77" rx="14" class="card"/>
+<rect x="490" y="205" width="40" height="40" rx="11" class="iconplate"/>
+<use href="#nextdotjs" xlink:href="#nextdotjs" x="498" y="213" width="24" height="24" style="color:#172339"/>
+<text x="540" y="220" class="nodeTitle">Next.js</text>
+<text x="540" y="241" class="small">Web UI :3000</text>
+<rect x="478" y="299" width="162" height="77" rx="14" class="card"/>
+<rect x="490" y="317" width="40" height="40" rx="11" class="iconplate"/>
+<use href="#fastapi" xlink:href="#fastapi" x="498" y="325" width="24" height="24" style="color:#00786d"/>
+<text x="540" y="332" class="nodeTitle">FastAPI</text>
+<text x="540" y="353" class="small">API :8000</text>
+<rect x="684" y="265" width="292" height="125" rx="14" class="engine"/>
+<use href="#langchain" xlink:href="#langchain" x="703" y="281" width="26" height="26" style="color:#126b65"/>
+<text x="736" y="302" class="engineTitle">Shared engine</text>
+<use href="#shield" xlink:href="#shield" x="709" y="318" width="23" height="23" style="color:#1e64ae"/>
+<use href="#split" xlink:href="#split" x="795" y="318" width="23" height="23" style="color:#1e64ae"/>
+<use href="#chat" xlink:href="#chat" x="888" y="318" width="23" height="23" style="color:#1e64ae"/>
+<text x="720" y="364" class="small" text-anchor="middle">Safety</text>
+<text x="806" y="364" class="small" text-anchor="middle">Route</text>
+<text x="899" y="364" class="small" text-anchor="middle">Reply</text>
+<path d="M739 329 H780" class="wire" marker-end="url(#blue)"/>
+<path d="M827 329 H874" class="wire" marker-end="url(#blue)"/>
+<rect x="1033" y="183" width="210" height="77" rx="14" class="card"/>
+<rect x="1045" y="201" width="40" height="40" rx="11" class="iconplate"/>
+<use href="#googlegemini" xlink:href="#googlegemini" x="1053" y="209" width="24" height="24" style="color:#684ec5"/>
+<text x="1095" y="216" class="nodeTitle">Gemini</text>
+<text x="1095" y="237" class="small">Quota key failover</text>
+<rect x="1033" y="300" width="210" height="77" rx="14" class="card"/>
+<rect x="1045" y="318" width="40" height="40" rx="11" class="iconplate"/>
+<use href="#postgresql" xlink:href="#postgresql" x="1053" y="326" width="24" height="24" style="color:#356597"/>
+<text x="1095" y="333" class="nodeTitle">Neon Postgres</text>
+<text x="1095" y="354" class="small">Sessions · queue · RAG</text>
+<path d="M211 236 H228 V265 H269" class="wire" marker-end="url(#blue)"/>
+<path d="M211 343 H228 V301 H269" class="wire" marker-end="url(#blue)"/>
+<path d="M420 263 H444 V226 H478" class="wire" marker-end="url(#blue)"/>
+<text x="447" y="213" class="message">/</text>
+<path d="M420 307 H444 V338 H478" class="wire" marker-end="url(#blue)"/>
+<text x="438" y="360" class="message">/api/*</text>
+<path d="M640 338 H684" class="wire" marker-end="url(#blue)"/>
+<path d="M976 313 H1016 V221 H1033" class="dep" marker-end="url(#slate)"/>
+<path d="M976 345 H1033" class="dep" marker-end="url(#slate)"/>
+<rect x="37" y="438" width="594" height="379" rx="18" class="panel"/>
+<rect x="649" y="438" width="594" height="379" rx="18" class="panel"/>
+<text x="58" y="472" class="panelTitle">Web chat</text>
+<text x="1199" y="471" class="small" text-anchor="end">Asynchronous</text>
+<text x="587" y="471" class="small" text-anchor="end">Synchronous</text>
+<text x="670" y="472" class="panelTitle">Telegram chat</text>
+<path d="M102 554 V787" class="lifeline"/>
+<circle cx="102" cy="511" r="22" class="actor"/>
+<use href="#screen" xlink:href="#screen" x="91" y="500" width="22" height="22" style="color:#285fb3"/>
+<text x="102" y="550" class="actorLabel" text-anchor="middle">Browser</text>
+<path d="M254 554 V787" class="lifeline"/>
+<circle cx="254" cy="511" r="22" class="actor"/>
+<use href="#caddy" xlink:href="#caddy" x="243" y="500" width="22" height="22" style="color:#096e80"/>
+<text x="254" y="550" class="actorLabel" text-anchor="middle">Caddy</text>
+<path d="M404 554 V787" class="lifeline"/>
+<circle cx="404" cy="511" r="22" class="actor"/>
+<use href="#fastapi" xlink:href="#fastapi" x="393" y="500" width="22" height="22" style="color:#00786d"/>
+<text x="404" y="550" class="actorLabel" text-anchor="middle">FastAPI</text>
+<path d="M560 554 V787" class="lifeline"/>
+<circle cx="560" cy="511" r="22" class="actor"/>
+<use href="#shield" xlink:href="#shield" x="549" y="500" width="22" height="22" style="color:#285fb3"/>
+<text x="560" y="550" class="actorLabel" text-anchor="middle">Engine</text>
+<path d="M716 554 V787" class="lifeline"/>
+<circle cx="716" cy="511" r="22" class="actor"/>
+<use href="#telegram" xlink:href="#telegram" x="705" y="500" width="22" height="22" style="color:#1683b7"/>
+<text x="716" y="550" class="actorLabel" text-anchor="middle">Telegram</text>
+<path d="M866 554 V787" class="lifeline"/>
+<circle cx="866" cy="511" r="22" class="actor"/>
+<use href="#fastapi" xlink:href="#fastapi" x="855" y="500" width="22" height="22" style="color:#00786d"/>
+<text x="866" y="550" class="actorLabel" text-anchor="middle">Webhook</text>
+<path d="M1015 554 V787" class="lifeline"/>
+<circle cx="1015" cy="511" r="22" class="actor"/>
+<use href="#postgresql" xlink:href="#postgresql" x="1004" y="500" width="22" height="22" style="color:#356597"/>
+<text x="1015" y="550" class="actorLabel" text-anchor="middle">Queue</text>
+<path d="M1168 554 V787" class="lifeline"/>
+<circle cx="1168" cy="511" r="22" class="actor"/>
+<use href="#worker" xlink:href="#worker" x="1157" y="500" width="22" height="22" style="color:#285fb3"/>
+<text x="1168" y="550" class="actorLabel" text-anchor="middle">Worker + engine</text>
+<path d="M102 586 H254" class="wire" marker-end="url(#blue)"/>
+<text x="178" y="576" class="message" text-anchor="middle">1 · POST /api/chat</text>
+<path d="M254 625 H404" class="wire" marker-end="url(#blue)"/>
+<text x="329" y="615" class="message" text-anchor="middle">Proxy request</text>
+<path d="M404 664 H560" class="wire" marker-end="url(#blue)"/>
+<text x="482" y="654" class="message" text-anchor="middle">2 · Run turn</text>
+<path d="M560 703 H404" class="reply" marker-end="url(#purple)"/>
+<text x="482" y="693" class="replyLabel" text-anchor="middle">3 · ChatResponse</text>
+<path d="M404 742 H254" class="reply" marker-end="url(#purple)"/>
+<text x="329" y="732" class="replyLabel" text-anchor="middle">HTTP 200 + JSON</text>
+<path d="M254 781 H102" class="reply" marker-end="url(#purple)"/>
+<text x="178" y="771" class="replyLabel" text-anchor="middle">4 · Render reply</text>
+<path d="M716 586 H866" class="wire" marker-end="url(#blue)"/>
+<text x="791" y="576" class="message" text-anchor="middle">1 · HTTPS update</text>
+<path d="M866 625 H1015" class="wire" marker-end="url(#blue)"/>
+<text x="940.5" y="615" class="message" text-anchor="middle">2 · Queue update</text>
+<path d="M866 664 H716" class="reply" marker-end="url(#purple)"/>
+<text x="791" y="654" class="replyLabel" text-anchor="middle">HTTP 200</text>
+<path d="M1168 703 H1015" class="wire" marker-end="url(#blue)"/>
+<text x="1091.5" y="693" class="message" text-anchor="middle">3 · Claim update</text>
+<path d="M1015 742 H1168" class="reply" marker-end="url(#purple)"/>
+<text x="1091.5" y="732" class="replyLabel" text-anchor="middle">Queued turn</text>
+<path d="M1168 781 H716" class="reply" marker-end="url(#purple)"/>
+<text x="942" y="771" class="replyLabel" text-anchor="middle">4 · sendMessage via Bot API</text>
+</svg>
