@@ -2,7 +2,7 @@
 # Edit freely and restart the server. {bot_name} and {university} are filled in automatically.
 
 [brand]
-bot_name = "Northfield Support"   # product name shown to students; see README for alternatives
+bot_name = "Uni Pal"   # product name shown to students; matches the frontend brand
 university = "Northfield University"
 
 [messages]

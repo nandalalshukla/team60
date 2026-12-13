@@ -1,16 +1,19 @@
 # Peer Buddy Programme
 
 ## What a peer buddy is
-A peer buddy is a trained senior student who helps new students settle into campus life. Buddies can show you around, explain how classes and hostel life work, and simply be someone to talk to when you feel lonely or lost in the first months.
+A peer buddy is a trained second or third year student who helps new students settle into Northfield. Your buddy can show you around campus, explain how classes, exams, and hostel life work, help you find clubs, and simply be someone to talk to when you feel lonely, homesick, or lost in the first months.
 
-## Who should join
-First-year students, students who have moved from another city, and anyone who finds it hard to make friends can join. There is no test or selection. The Peer Buddy Coordinator matches you with a buddy from a similar background where possible.
+## Who can join
+Every first-year student can ask for a buddy, and so can students who moved from another city or state, lateral-entry students, and anyone who finds it hard to make friends. There is no form or selection; just tell the Peer Buddy Coordinator. You can join at any time during the year, not only at the start.
 
-## What buddies cannot do
-Peer buddies are not counsellors and cannot handle serious mental health problems. If you share something serious, your buddy will connect you to the Counselling Centre. This is done to keep you safe, not to break your trust.
+## How to get a buddy
+Meet the Peer Buddy Coordinator in Room 206 of the Student Centre, Monday to Friday, 11 am to 4 pm, or send an email. Tell them your department, your hostel block if you stay on campus, and your interests or languages. You are matched with a buddy within about one week, from a similar department or background where possible.
 
-## Activities
-The programme runs meetups, campus walks, study groups, and small games through the semester. Joining one activity is often enough to meet people with similar interests, whether that is sports, music, coding, or cultural clubs.
+## Meetups and activities
+The programme runs a Peer Buddy meetup for first-year students in the Student Activity Centre, along with campus walks, study groups before exams, movie nights, and small games through the semester. The next meetup date is shown in key dates. Joining one activity is often enough to meet people with similar interests, like sports, music, coding, or cultural clubs.
 
-## Need help
-If you are not sure where to go, the Student Helpdesk in the Admin Building can point you to the right office. Carry your student ID card whenever you visit any office on campus, because most counters ask for it before they open your record.
+## What buddies can and cannot do
+Buddies are friends and guides, not counsellors. They cannot handle serious problems like depression, self-harm, or abuse. If you share something serious, your buddy will gently connect you to the Student Counselling Centre. This is done to keep you safe, not to break your trust.
+
+## Becoming a buddy
+Second and third year students can volunteer to become a buddy every year. Buddies get a short training from the Counselling Centre and a certificate, which counts as co-curricular activity.
