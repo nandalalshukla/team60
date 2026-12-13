@@ -1,0 +1,55 @@
+id,domain,sub_category,condition,contact_ids,escalation_level,priority,note
+r_hlt_01,health,general_illness,{},"{c_hlt_medical_officer,c_hlt_nurse_station}",1,10,Visit health centre with ID card
+r_hlt_02,health,general_illness,"{""severity"": ""worse""}","{c_hlt_medical_officer,c_emg_ambulance}",1,5,"Getting worse, seek care today"
+r_hlt_03,health,injury,{},"{c_hlt_medical_officer,c_hlt_nurse_station}",1,10,Do not put weight on it
+r_hlt_04,health,specialist,{},{c_hlt_medical_officer},1,10,Medical officer will refer you
+r_hlt_05,health,medical_certificate,{},{c_hlt_health_reception},1,10,Carry prescriptions and ID card
+r_hlt_06,health,medical_emergency,{},"{c_emg_ambulance,c_hlt_medical_officer}",1,1,Call ambulance immediately
+r_mw_01,mental_wellbeing,stress,{},"{c_mw_counsellor,c_mw_workshop}",1,10,Counsellor can help with stress
+r_mw_02,mental_wellbeing,anxiety_low_mood,{},"{c_mw_senior_counsellor,c_mw_counsellor}",1,10,You do not have to face this alone
+r_mw_03,mental_wellbeing,loneliness,{},"{c_mw_peer_buddy,c_mw_workshop}",1,10,Peer buddy and activities can help
+r_mw_04,mental_wellbeing,loneliness,"{""year"": ""1""}","{c_mw_peer_buddy,c_mw_counsellor}",1,5,First year peer buddy support
+r_mw_05,mental_wellbeing,relationships,{},{c_mw_counsellor},1,10,Confidential conversation with counsellor
+r_fin_01,finance,payment_failed,{},"{c_fin_fee_desk,c_fin_accounts_officer}",1,10,Carry transaction ID and receipt
+r_fin_02,finance,cannot_pay,{},"{c_fin_accounts_officer,c_fin_scholarship_cell}",1,10,Installment and scholarship options exist
+r_fin_03,finance,late_fee,{},{c_fin_fee_desk},1,10,Check late fee amount first
+r_fin_04,finance,refund,"{""refund_type"": ""caution_deposit""}",{c_fin_accounts_officer},1,10,Carry original deposit receipt
+r_fin_05,finance,refund,"{""refund_type"": ""excess_fee""}","{c_fin_fee_desk,c_fin_accounts_officer}",1,10,Carry fee receipts and bank details
+r_fin_06,finance,refund,"{""refund_type"": ""hostel""}",{c_fin_hostel_fee_desk},1,10,Hostel refunds handled here
+r_fin_07,finance,scholarship,{},{c_fin_scholarship_cell},1,10,Carry income and category certificates
+r_fin_08,finance,loan,{},{c_fin_loan_desk},1,10,Education loan guidance available
+r_aca_01,academics,faculty_issue,"{""dept"": ""comp""}",{c_aca_hod_comp},1,10,Meet during office hours
+r_aca_02,academics,faculty_issue,"{""dept"": ""mech""}",{c_aca_hod_mech},1,10,Meet during office hours
+r_aca_03,academics,faculty_issue,"{""dept"": ""extc""}",{c_aca_hod_extc},1,10,Meet during office hours
+r_aca_04,academics,faculty_issue,"{""dept"": ""comm""}",{c_aca_hod_comm},1,10,Meet during office hours
+r_aca_05,academics,faculty_issue,"{""dept"": ""arts""}",{c_aca_hod_arts},1,10,Meet during office hours
+r_aca_06,academics,attendance,"{""dept"": ""comp""}",{c_aca_hod_comp},1,10,Carry attendance record and documents
+r_aca_07,academics,attendance,"{""dept"": ""mech""}",{c_aca_hod_mech},1,10,Carry attendance record and documents
+r_aca_08,academics,attendance,"{""dept"": ""extc""}",{c_aca_hod_extc},1,10,Carry attendance record and documents
+r_aca_09,academics,attendance,"{""dept"": ""comm""}",{c_aca_hod_comm},1,10,Carry attendance record and documents
+r_aca_10,academics,attendance,"{""dept"": ""arts""}",{c_aca_hod_arts},1,10,Carry attendance record and documents
+r_aca_11,academics,exam_issue,{},{c_aca_coe},1,10,Exam cell handles exam issues
+r_aca_12,academics,results_reval,{},"{c_aca_revaluation,c_aca_coe}",1,10,Apply within revaluation window
+r_aca_13,academics,ragging,{},"{c_aca_anti_ragging,c_aca_dsw}",1,1,Your identity is protected
+r_aca_14,academics,attendance,"{""reason"": ""medical""}",{c_hlt_health_reception},1,20,Get medical certificate from here
+r_aca_15,academics,faculty_issue,{},{c_aca_dean_academics},2,10,If the HOD could not resolve it
+r_aca_16,academics,faculty_issue,{},{c_aca_grievance},3,10,Formal grievance redressal cell
+r_acc_01,accommodation,hostel_complaint,"{""complaint_type"": ""electrical""}",{c_acc_electrical},1,10,Call with your room number
+r_acc_02,accommodation,hostel_complaint,"{""complaint_type"": ""water""}",{c_acc_plumbing},1,10,Call with your room number
+r_acc_03,accommodation,hostel_complaint,"{""complaint_type"": ""food""}",{c_acc_mess},1,10,Call with your room number
+r_acc_04,accommodation,hostel_complaint,"{""complaint_type"": ""wifi""}",{c_acc_it_helpdesk},1,10,Call with your room number
+r_acc_05,accommodation,hostel_complaint,"{""complaint_type"": ""cleanliness""}",{c_acc_housekeeping},1,10,Call with your room number
+r_acc_06,accommodation,hostel_complaint,"{""complaint_type"": ""furniture""}",{c_acc_carpentry},1,10,Call with your room number
+r_acc_07,accommodation,hostel_complaint,"{""block"": ""A""}",{c_acc_warden_a},1,20,Contact if not fixed in 48 hours
+r_acc_08,accommodation,hostel_complaint,"{""block"": ""B""}",{c_acc_warden_b},1,20,Contact if not fixed in 48 hours
+r_acc_09,accommodation,hostel_complaint,"{""block"": ""C""}",{c_acc_warden_c},1,20,Contact if not fixed in 48 hours
+r_acc_10,accommodation,hostel_complaint,"{""block"": ""D""}",{c_acc_warden_d},1,20,Contact if not fixed in 48 hours
+r_acc_11,accommodation,hostel_complaint,"{""block"": ""GH""}",{c_acc_warden_gh},1,20,Contact if not fixed in 48 hours
+r_acc_12,accommodation,hostel_complaint,{},{c_acc_chief_rector},2,10,For complaints not fixed by the warden
+r_acc_13,accommodation,room_change,{},{c_acc_chief_rector},1,10,Room change requests go here
+r_acc_14,accommodation,hostel_safety,{},"{c_emg_security,c_acc_chief_rector}",1,1,Call security immediately if unsafe
+r_acc_15,accommodation,off_campus,{},{c_gen_helpdesk},1,10,Helpdesk keeps nearby stay list
+r_gen_01,general,helpdesk,{},{c_gen_helpdesk},1,10,Helpdesk can guide you further
+r_hlt_07,health,injury,"{""can_move"": ""no""}","{c_hlt_medical_officer,c_emg_ambulance}",1,5,"Cannot move it, get help today"
+r_mw_06,mental_wellbeing,stress,"{""cause"": ""exams""}","{c_mw_senior_counsellor,c_mw_counsellor_24x7,c_mw_workshop}",1,5,Exam stress workshop also helps
+r_aca_17,academics,exam_issue,"{""issue"": ""missed_exam""}","{c_aca_coe,c_hlt_health_reception}",1,5,Carry medical certificate if sick

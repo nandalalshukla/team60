@@ -1,0 +1,11 @@
+id,name,gender,distance_km,rent_min,rent_max,facilities,phone,maps_url
+h_01,Sunrise Girls PG,girls,0.4,4500,5500,"Wi-Fi, mess, laundry",+91 20 4000 1601,https://maps.google.com/?q=Sunrise+Girls+PG
+h_02,Shanti Residency,girls,0.8,6000,8000,"Wi-Fi, mess, study room",+91 20 4000 1602,https://maps.google.com/?q=Shanti+Residency
+h_03,Lakeview Girls Hostel,girls,1.5,8000,10000,"Wi-Fi, mess, gym, laundry",+91 20 4000 1603,https://maps.google.com/?q=Lakeview+Girls+Hostel
+h_04,Green Valley PG,girls,2.5,5000,6500,"Wi-Fi, mess",+91 20 4000 1604,https://maps.google.com/?q=Green+Valley+PG
+h_05,City Boys PG,boys,0.3,4000,5000,"Wi-Fi, mess",+91 20 4000 1605,https://maps.google.com/?q=City+Boys+PG
+h_06,Scholars Boys Hostel,boys,1.0,6500,8500,"Wi-Fi, mess, study room",+91 20 4000 1606,https://maps.google.com/?q=Scholars+Boys+Hostel
+h_07,Metro Boys Residency,boys,2.0,9000,12000,"Wi-Fi, mess, gym, laundry",+91 20 4000 1607,https://maps.google.com/?q=Metro+Boys+Residency
+h_08,Riverbend PG,boys,3.5,5500,7000,"Wi-Fi, mess",+91 20 4000 1608,https://maps.google.com/?q=Riverbend+PG
+h_09,Northfield Student Homes,any,1.2,10000,15000,"Wi-Fi, kitchen, laundry, study room",+91 20 4000 1609,https://maps.google.com/?q=Northfield+Student+Homes
+h_10,Campus View Apartments,any,4.0,7000,9500,"Wi-Fi, kitchen, parking",+91 20 4000 1610,https://maps.google.com/?q=Campus+View+Apartments

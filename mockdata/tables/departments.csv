@@ -1,0 +1,6 @@
+id,code,name,building
+dept_comp,comp,Computer Engineering,Block E1
+dept_mech,mech,Mechanical Engineering,Block E2
+dept_extc,extc,Electronics and Telecommunication,Block E3
+dept_comm,comm,Commerce,Block H1
+dept_arts,arts,Arts,Block H2
