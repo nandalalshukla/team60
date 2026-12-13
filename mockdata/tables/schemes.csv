@@ -1,0 +1,8 @@
+id,name,type,benefit,max_family_income,min_percentage,allowed_categories,allowed_years,deadline,documents_needed,apply_contact_id
+s_merit_means,Northfield Merit-cum-Means Scholarship,scholarship,50% tuition waiver,600000,75,,,2027-01-31,"Income certificate, last exam marksheet, ID card",c_fin_scholarship_cell
+s_first_gen,First-Gen Learner Grant,grant,"Rs 25,000 per year",400000,60,,{1},2027-01-31,"Income certificate, first-generation declaration, ID card",c_fin_scholarship_cell
+s_state_reserved,State Post-Matric Scholarship (mock),scholarship,Full tuition,250000,,"{sc,st}",,2027-02-15,"Caste certificate, income certificate, marksheet",c_fin_scholarship_cell
+s_obc_ews,State Fee Reimbursement (mock),fee_waiver,50% tuition,800000,,"{obc,ews}",,2027-02-15,"Category certificate, income certificate, fee receipt",c_fin_scholarship_cell
+s_topper,Department Topper Award,scholarship,"Rs 15,000 one time",,85,,"{2,3,4}",2027-03-15,"Last exam marksheet, ID card",c_fin_scholarship_cell
+s_installment,Fee Installment Plan,installment,Pay in 2 parts,,,,,2027-01-15,"Fee receipt, ID card, written request",c_fin_accounts_officer
+s_loan_tieup,Tie-up Bank Education Loan,loan,"Up to Rs 7.5 lakh, no collateral",,,,,2027-03-31,"Admission proof, fee structure, ID card",c_fin_loan_desk

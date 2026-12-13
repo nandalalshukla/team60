@@ -1,0 +1,11 @@
+id,name,specialty,type,distance_km,phone,hours,maps_url,student_note
+hp_01,Northfield Campus Health Centre,general,campus,0.0,+91 20 4000 1101,"Mon to Sat, 9 am to 8 pm",https://maps.google.com/?q=Northfield+Campus+Health+Centre,Free with student ID
+hp_02,City Care Tie-up Hospital,orthopaedic,tie_up_hospital,2.5,+91 20 4000 1701,24x7,https://maps.google.com/?q=City+Care+Hospital,"20% discount for Northfield students, emergency available"
+hp_03,Sunrise Multispeciality Hospital,general,tie_up_hospital,3.8,+91 20 4000 1702,24x7,https://maps.google.com/?q=Sunrise+Multispeciality+Hospital,Cashless treatment with student health card
+hp_04,Clear Skin Clinic,dermatology,clinic,1.2,+91 20 4000 1703,"Mon to Sat, 10 am to 7 pm",https://maps.google.com/?q=Clear+Skin+Clinic,Student consultation at reduced fee
+hp_05,Bright Vision Eye Clinic,eye,clinic,1.6,+91 20 4000 1704,"Mon to Sat, 9 am to 6 pm",https://maps.google.com/?q=Bright+Vision+Eye+Clinic,Free eye checkup for students
+hp_06,Smile Dental Care,dental,clinic,0.9,+91 20 4000 1705,"Mon to Sat, 10 am to 8 pm",https://maps.google.com/?q=Smile+Dental+Care,10% discount with student ID
+hp_07,ENT Care Centre,ent,clinic,2.1,+91 20 4000 1706,"Mon to Fri, 10 am to 6 pm",https://maps.google.com/?q=ENT+Care+Centre,
+hp_08,Bone and Joint Clinic,orthopaedic,clinic,1.8,+91 20 4000 1707,"Mon to Sat, 11 am to 7 pm",https://maps.google.com/?q=Bone+and+Joint+Clinic,Physiotherapy available
+hp_09,Family Health Clinic,general,clinic,0.6,+91 20 4000 1708,"Daily, 9 am to 9 pm",https://maps.google.com/?q=Family+Health+Clinic,Walk-in consultation
+hp_10,Wellness General Clinic,general,clinic,2.9,+91 20 4000 1709,"Mon to Sat, 10 am to 8 pm",https://maps.google.com/?q=Wellness+General+Clinic,Evening appointments available

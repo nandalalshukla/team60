@@ -1,0 +1,7 @@
+id,name,number,available,scope,show_for,display_order,is_real
+hl_campus_counsellor,Northfield 24x7 Counsellor Line,+91 20 4000 1299,24x7,campus,crisis,1,false
+hl_campus_security,Campus Security,+91 20 4000 1998,24x7,campus,crisis,2,false
+hl_campus_ambulance,Campus Ambulance,+91 20 4000 1999,24x7,campus,medical,1,false
+hl_telemanas,Tele-MANAS,14416,24x7,national,crisis,3,true
+hl_emergency,Emergency,112,24x7,national,crisis,4,true
+hl_antiragging,National Anti-Ragging Helpline,1800-180-5522,24x7,national,ragging,1,true

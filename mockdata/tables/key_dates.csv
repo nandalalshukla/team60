@@ -1,0 +1,19 @@
+id,title,type,date,end_date,details,applies_to
+d_event_01,Exam Stress Workshop,event,2026-12-18,,A free exam stress workshop will be held on 18 December 2026 in the Student Counselling Centre.,all
+d_exam_01,Practical Examinations,exam,2026-12-15,2026-12-22,"Practical examinations run from 15 to 22 December 2026, before the winter break. Check your department notice board for your batch timing.",all
+d_holiday_01,Winter Break,holiday,2026-12-23,2027-01-01,The winter break runs from 23 December 2026 to 1 January 2027. Classes resume on 2 January 2027.,all
+d_holiday_02,Christmas,holiday,2026-12-25,,The university is closed on 25 December 2026 for Christmas.,all
+d_exam_02,End-Semester Examinations,exam,2027-01-04,2027-01-22,End-semester examinations run from 4 to 22 January 2027. Carry your hall ticket and ID card.,all
+d_event_02,Peer Buddy Meetup,event,2027-01-08,,The Peer Buddy meetup is on 8 January 2027 in the Student Activity Centre.,year_1
+d_fee_01,Semester 2 Fee Deadline,fee,2027-01-15,,The last date to pay Semester 2 fees without late fee is 15 January 2027.,all
+d_fee_02,Late Fee Window,fee,2027-01-16,2027-01-31,A late fee of Rs 500 applies from 16 January 2027. Fees can be paid with late fee until 31 January 2027.,all
+d_fee_03,Hostel Fee Deadline,fee,2027-01-20,,The last date to pay hostel fees for Semester 2 is 20 January 2027.,all
+d_holiday_03,Republic Day,holiday,2027-01-26,,The university is closed on 26 January 2027 for Republic Day.,all
+d_event_03,Scholarship Application Window Closes,event,2027-01-31,,Scholarship applications close on 31 January 2027. Submit documents to the Scholarship Cell before this date.,all
+d_admission_01,Semester 2 Classes Start,admission,2027-02-01,,Semester 2 classes start on 1 February 2027.,all
+d_exam_03,Results Expected,exam,2027-02-20,,End-semester results are expected on 20 February 2027 on the student portal.,all
+d_reval_01,Revaluation Form Window,revaluation,2027-02-21,2027-02-27,Revaluation forms can be submitted from 21 to 27 February 2027 at the Revaluation Desk.,all
+d_holiday_04,Holi,holiday,2027-03-03,,The university is closed on 3 March 2027 for Holi.,all
+d_exam_04,Mid-Semester Examinations,exam,2027-03-15,2027-03-20,Mid-semester examinations for Semester 2 run from 15 to 20 March 2027.,all
+d_fee_04,Exam Form Fee Deadline,fee,2027-03-25,,The last date to submit the Semester 2 exam form with fee is 25 March 2027.,all
+d_event_04,Annual Tech Fest,event,2027-03-27,2027-03-28,The annual tech fest will be held on 27 and 28 March 2027 on the main ground.,all
