@@ -32,6 +32,7 @@ class Messages(BaseModel):
     out_of_scope: str
     not_sure: str
     error: str
+    attachment_error: str = "I couldn’t read the attachments. Try another file or describe what it contains."
     rate_limited: str
     thanks: str
     glad: str

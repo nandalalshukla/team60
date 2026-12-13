@@ -11,7 +11,7 @@ Base URL: `http://localhost:8000` locally. CORS allows `FRONTEND_ORIGINS` only.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | POST | `/api/session` | none | `{"session_id": "<uuid>"}` |
-| POST | `/api/chat` | `{"session_id", "message", "selected_domain"}` | ChatResponse (guide 3.5) |
+| POST | `/api/chat` | `{"session_id", "message", "selected_domain", "attachments"}` | ChatResponse (guide 3.5) |
 | DELETE | `/api/session/{id}` | none | 204 |
 | GET | `/api/health` | none | `{"status": "ok"\|"degraded", "database", "llm", "demo_mode", "content_warnings": []}` |
 
@@ -21,6 +21,13 @@ Base URL: `http://localhost:8000` locally. CORS allows `FRONTEND_ORIGINS` only.
 **Quick replies are objects** `{"label", "value"}`. Show `label`; when tapped, send
 `value` as `message` (sending the label also works). Render `quick_replies` under the
 latest bot bubble whenever it is non-empty, for every reply_type.
+
+**Attachments** are optional. Send up to three `{ "mime_type", "data" }` objects,
+with `data` containing base64 bytes and a combined decoded limit of 3 MiB. Use
+`application/pdf`, `image/jpeg`, `image/png`, `image/webp`, or `text/plain`
+for UTF-8 text, Markdown, and CSV. Text files can contain up to 20,000 characters
+each. An attachment-only turn sends an empty `message`. Attachment data goes to
+Gemini for the current turn and the file bytes are excluded from chat history.
 
 **Domain buttons:** the welcome/clarify reply carries them as quick replies
 (`{"label": "Finance", "value": "finance"}`). Tapping one sends its label or value as

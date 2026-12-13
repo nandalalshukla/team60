@@ -1,11 +1,13 @@
 """The four endpoints from SRS section 8."""
 
 import logging
+from hashlib import sha256
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
+from app.api.attachments import attachment_parts
 from app.api.schemas import ChatRequest, ChatResponse, HealthResponse, QuickReply, SessionResponse
 from app.core.checks import content_warnings
 from app.pipeline import crisis
@@ -34,13 +36,24 @@ async def chat(body: ChatRequest, request: Request):
         resp = ChatResponse(reply_type="fallback", text=content.bot.messages.rate_limited)
         return JSONResponse(status_code=429, content=resp.model_dump(mode="json"))
 
+    try:
+        attachments = attachment_parts(body.attachments)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     demo = st.demo
-    key = demo.next_key(sid, body.message, body.selected_domain) if demo.enabled else None
+    key = None
+    if demo.enabled:
+        demo_message = body.message
+        if body.attachments:
+            fingerprint = sha256("\n".join(f"{item.mime_type}:{item.data}" for item in body.attachments).encode()).hexdigest()
+            demo_message = f"{demo_message} attachment {fingerprint}"
+        key = demo.next_key(sid, demo_message, body.selected_domain)
     if demo.mode == "replay" and (cached := demo.get(key)):
         return cached
 
     try:
-        resp = await st.pipeline.handle(body.session_id, body.message, body.selected_domain)
+        resp = await st.pipeline.handle(body.session_id, body.message, body.selected_domain, attachments=attachments)
     except Exception:
         # Database or network down. A crisis message must still get help.
         log.exception("chat failed")

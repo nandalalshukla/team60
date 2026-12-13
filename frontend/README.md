@@ -1,4 +1,4 @@
-# Uni Pal frontend
+# Sahay frontend
 
 Install dependencies and run the Next.js development server from `frontend`.
 
@@ -15,4 +15,6 @@ When the backend implements the API in the project SRS, set the following in `fr
 NEXT_PUBLIC_SUPPORT_API_URL=http://localhost:8000
 ```
 
-The API must allow the frontend origin through CORS. The frontend creates a session on the first message, sends subsequent messages to `/api/chat`, and deletes the session on **Start over**. Set the environment variable before building for deployment.
+The API must allow the frontend origin through CORS. The frontend creates a session on the first message and sends subsequent messages to `/api/chat`. Set the environment variable before building for deployment.
+
+With the API connected, the composer accepts PDFs, UTF-8 text files, and JPEG, PNG, or WebP images. The microphone fills the editable draft through browser speech recognition. Assistant replies can be read aloud using browser speech synthesis.

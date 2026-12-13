@@ -2,7 +2,8 @@ export const supportAreas = [
   {
     id: "mental_wellbeing",
     label: "Mental wellbeing",
-    icon: "heart",
+    agentName: "Pip",
+    mascot: "/agents/mental-wellbeing.webp",
     prompt: "What’s been weighing on you lately? Share as much as you feel comfortable with.",
     options: ["I feel overwhelmed", "I feel lonely", "I’d like to speak to someone"],
     pattern: /\b(stress\w*|anxious|anxiety|overwhelmed|lonely|homesick\w*|depress\w*|low mood|mental health|sleep|counsell?or|counselling)\b/i,
@@ -11,7 +12,8 @@ export const supportAreas = [
   {
     id: "academics",
     label: "Academics",
-    icon: "book",
+    agentName: "Quill",
+    mascot: "/agents/academics.webp",
     prompt: "Is this about classes, coursework, or exams? Tell me what you’re trying to sort out.",
     options: ["An exam or result", "An assignment deadline", "Attendance or classes"],
     pattern: /\b(exams?|assignments?|class(?:es)?|attendance|grades?|results?|coursework|professor)\b/i,
@@ -20,7 +22,8 @@ export const supportAreas = [
   {
     id: "health",
     label: "Health",
-    icon: "health",
+    agentName: "Minti",
+    mascot: "/agents/health.webp",
     prompt: "Are you looking for the campus clinic, help getting an appointment, or other health services?",
     options: ["Find the campus clinic", "Book an appointment"],
     pattern: /\b(clinic|doctor|fever|injur\w*|sick|health|hospital|illness)\b/i,
@@ -29,7 +32,8 @@ export const supportAreas = [
   {
     id: "finance",
     label: "Finance",
-    icon: "wallet",
+    agentName: "Penny",
+    mascot: "/agents/finance.webp",
     prompt: "What would you like help with? We can start with fees, scholarships, or something else.",
     options: ["A fee payment", "Scholarships or financial aid", "A refund"],
     pattern: /\b(fees?|scholarships?|payment|refund|loans?|financ\w*|tuition|money)\b/i,
@@ -38,7 +42,8 @@ export const supportAreas = [
   {
     id: "accommodation",
     label: "Accommodation",
-    icon: "home",
+    agentName: "Nook",
+    mascot: "/agents/accommodation.webp",
     prompt: "Is this about where you live now, or finding somewhere to stay?",
     options: ["Report a room issue", "Find student housing"],
     pattern: /\b(hostel|housing|dorm|accommodation|roommate|warden|rent|water|wifi|wi-fi|maintenance)\b/i,
@@ -172,14 +177,21 @@ export function fromApi(raw: ApiReply): ChatReply {
 
 export const supportApiUrl = process.env.NEXT_PUBLIC_SUPPORT_API_URL?.trim().replace(/\/+$/, "");
 
-export async function supportRequest(path: string, options: RequestInit) {
+export class SupportApiError extends Error {
+  constructor(public readonly status: number, public readonly detail?: string) {
+    super(detail ?? `Support API returned ${status}`);
+  }
+}
+
+export async function supportRequest(path: string, options: RequestInit, timeoutMs = 15_000) {
   const response = await fetch(`${supportApiUrl}${path}`, {
     ...options,
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok && !(options.method === "DELETE" && response.status === 404)) {
-    throw new Error(`Support API returned ${response.status}`);
+    const body = response.status === 422 ? await response.json().catch(() => null) : null;
+    throw new SupportApiError(response.status, typeof body?.detail === "string" ? body.detail : undefined);
   }
 
   return response;

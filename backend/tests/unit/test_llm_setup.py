@@ -16,6 +16,21 @@ def services(**kw) -> LLMServices:
     return LLMServices(Settings(_env_file=None, **{"google_api_key": "dummy", **kw}), C)
 
 
+@pytest.mark.parametrize("project_key", ["project-key", ""])
+def test_google_key_prefers_nonempty_project_key(tmp_path, monkeypatch, project_key):
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"GOOGLE_API_KEY={project_key}\nDATABASE_URL=file-db\n", encoding="utf-8")
+    monkeypatch.setenv("GOOGLE_API_KEY", "windows-key")
+    monkeypatch.setenv("DATABASE_URL", "env-db")
+
+    settings = Settings(_env_file=env_file)
+
+    assert settings.google_api_key == (project_key or "windows-key")
+    assert settings.database_url == "env-db"
+    assert Settings(_env_file=None).google_api_key == "windows-key"
+    assert Settings(_env_file=env_file, google_api_key="explicit-key").google_api_key == "explicit-key"
+
+
 def test_needs_google_key():
     llm = services(google_api_key="")
     assert not llm.configured and llm.key_name == "GOOGLE_API_KEY"

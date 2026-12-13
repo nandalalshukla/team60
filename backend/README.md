@@ -42,6 +42,9 @@ Contacts, rules, questions, schemes, dates and timetables come from the database
 
 ## LLM setup
 
+The backend uses `GOOGLE_API_KEY` from `.env` when it has a value. If that entry is
+empty or missing, it uses `GOOGLE_API_KEY` from the process environment.
+
 Three jobs per message: **safety** check and **router** in parallel, then **reply**.
 Each job has its own model (`ROUTER_MODEL`, `SAFETY_MODEL`, `REPLY_MODEL`), because the
 free-tier quota (~15 requests/minute) is counted per model. If a model returns 429

@@ -74,12 +74,19 @@ class Pipeline:
 
     # ================================================================ entry point
 
-    async def handle(self, session_id: UUID, message: str, selected_domain: str | None = None) -> ChatResponse:
+    async def handle(
+        self,
+        session_id: UUID,
+        message: str,
+        selected_domain: str | None = None,
+        *,
+        attachments: list[dict[str, str]] | None = None,
+    ) -> ChatResponse:
         state = await self.repo.load_state(session_id)
         history = await self.repo.recent_messages(session_id, self.s.history_messages)
         before = state.model_copy(deep=True)
         try:
-            resp = await self.process(state, history, message, selected_domain)
+            resp = await self.process(state, history, message, selected_domain, attachments=attachments)
         except Exception as exc:
             # SRS 6.9: any LLM/API/DB error -> friendly message, domain buttons stay usable.
             if isinstance(exc, LLMNotConfigured):
@@ -88,13 +95,19 @@ class Pipeline:
                 log.exception("pipeline failed")
             state = before
             resp = ChatResponse(reply_type="fallback", text=self.msg.error, quick_replies=self.domain_chips())
-        await self.repo.add_message(session_id, "user", message, state.domain)
+        await self.repo.add_message(session_id, "user", message if message.strip() else "Shared an attachment.", state.domain)
         await self.repo.add_message(session_id, "assistant", resp.text, resp.domain, resp.reply_type)
         await self.repo.save_state(session_id, state)
         return resp
 
     async def process(
-        self, state: ConversationState, history: list[Turn], message: str, selected_domain: str | None
+        self,
+        state: ConversationState,
+        history: list[Turn],
+        message: str,
+        selected_domain: str | None,
+        *,
+        attachments: list[dict[str, str]] | None = None,
     ) -> ChatResponse:
         text = message.strip()
         norm = normalize(text)
@@ -124,6 +137,20 @@ class Pipeline:
         # ---- Attempts to change the bot's instructions never reach the LLM.
         if crisis.prompt_injection(self.c, text):
             return await self._helpdesk_fallback(self.msg.out_of_scope)
+
+        if attachments:
+            if crisis.keyword_medical_emergency(self.c, text):
+                state.start_topic(*split_key(self.flows.medical_emergency))
+                return await self._answer(state, history, text)
+            try:
+                context = await self.llm.attachment_context(text, attachments)
+            except Exception as exc:
+                log.warning("Attachment analysis failed (%s)", type(exc).__name__)
+                return ChatResponse(reply_type="fallback", text=self.msg.attachment_error)
+            if crisis.prompt_injection(self.c, context):
+                return await self._helpdesk_fallback(self.msg.out_of_scope)
+            text = f"{text or 'Help me find student support for this.'}\n\nContext from the attached material: {context}"
+            norm = normalize(text)
 
         # ---- Fixed chips: no LLM needed.
         if is_chip(norm, self.chips.start_over):

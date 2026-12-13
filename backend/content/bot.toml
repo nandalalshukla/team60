@@ -2,7 +2,7 @@
 # Edit freely and restart the server. {bot_name} and {university} are filled in automatically.
 
 [brand]
-bot_name = "Uni Pal"   # product name shown to students; matches the frontend brand
+bot_name = "Sahay"   # product name shown to students; matches the frontend brand
 university = "Northfield University"
 
 [messages]
@@ -11,6 +11,7 @@ clarify = "I want to make sure I send you to the right place. Is this about..."
 out_of_scope = "I can't help with that one, but the Student Helpdesk can point you in the right direction."
 not_sure = "I'm not sure about that, and I don't want to give you wrong information. The Student Helpdesk can help."
 error = "Something went wrong on my side. Please try again in a moment."
+attachment_error = "I couldn’t read the attachments. Try another file or describe what it contains."
 rate_limited = "You're sending messages quite fast. Please wait a moment and try again."
 thanks = "You're welcome. I'm here if you need anything else."
 glad = "I'm glad that helped. Take care, and come back any time."

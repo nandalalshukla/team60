@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -58,6 +58,22 @@ class Settings(BaseSettings):
     # off: normal | record: save replies to demo_cache.json | replay: serve cached replies
     demo_mode: Literal["off", "record", "replay"] = "off"
     demo_cache_path: str = "demo_cache.json"
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ):
+        def project_google_key() -> dict[str, str]:
+            # A saved Windows user key can outlive a project credential rotation.
+            key = dotenv_settings().get("google_api_key")
+            return {"google_api_key": key} if key else {}
+
+        return init_settings, project_google_key, env_settings, dotenv_settings, file_secret_settings
 
     @property
     def cors_origins(self) -> list[str]:

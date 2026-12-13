@@ -8,18 +8,31 @@ from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ReplyType = Literal["followup", "answer", "info", "crisis", "clarify", "fallback"]
 # Domain keys come from content/taxonomy.toml (health, mental_wellbeing, finance, academics,
 # accommodation, general), so they are plain strings here and validated by the pipeline.
 DomainKey = str
+MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024
+
+
+class ChatAttachment(BaseModel):
+    mime_type: Literal["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"]
+    data: str = Field(min_length=4, max_length=4 * ((MAX_ATTACHMENT_BYTES + 2) // 3), repr=False)
 
 
 class ChatRequest(BaseModel):
     session_id: UUID  # from POST /api/session
-    message: str = Field(min_length=1, max_length=1000)
+    message: str = Field(max_length=1000)
     selected_domain: DomainKey | None = None  # set when a domain button was tapped
+    attachments: list[ChatAttachment] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def require_message_or_attachment(self) -> "ChatRequest":
+        if not self.message.strip() and not self.attachments:
+            raise ValueError("Write a message or attach a file.")
+        return self
 
 
 class QuickReply(BaseModel):
