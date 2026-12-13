@@ -14,6 +14,7 @@ slots / rules / contacts / departments from the database.
 import asyncio
 import logging
 from datetime import date
+from typing import Literal
 from uuid import UUID
 
 from app.api.schemas import ChatResponse, Contact, Helpline, Place, QuickReply, Scheme, SchemeResult
@@ -28,7 +29,7 @@ from app.pipeline.router import RouterOutput, router_inputs
 from app.pipeline.rules import max_step, select
 from app.pipeline.slots import SlotDef, clean_slots, match_quick_reply, next_missing
 from app.pipeline.state import ConversationState, LastAnswer, PendingInfo, Turn
-from app.pipeline.text import contains_contact_details, normalize, sanitize_reply
+from app.pipeline.text import asks_about_support, contains_contact_details, normalize, sanitize_reply
 
 log = logging.getLogger(__name__)
 
@@ -112,6 +113,7 @@ class Pipeline:
         text = message.strip()
         norm = normalize(text)
         answers = self.c.bot.safety_answers
+        lock = selected_domain if selected_domain in self.tax.chip_domains else None
 
         # ---- Step 1: crisis keywords run before anything else (FR-10, FR-11).
         if crisis.keyword_crisis(self.c, text):
@@ -128,6 +130,8 @@ class Pipeline:
             return await self._crisis(state, self.c.bot.crisis.reask)
 
         if state.awaiting_safety:  # answer to "Are you safe?" after a concern reply
+            if asks_about_support(text):
+                return await self._concern(state)
             state.awaiting_safety = False
             if norm in answers.not_safe or is_chip(norm, self.chips.not_safe):
                 return await self._crisis(state, self.c.bot.crisis.urgent)
@@ -138,10 +142,14 @@ class Pipeline:
         if crisis.prompt_injection(self.c, text):
             return await self._helpdesk_fallback(self.msg.out_of_scope)
 
+        if crisis.keyword_medical_emergency(self.c, text):
+            state.start_topic(*split_key(self.flows.medical_emergency))
+            return await self._answer(state, history, text)
+
+        if not attachments and asks_about_support(text):
+            return self._introduce(lock or state.domain)
+
         if attachments:
-            if crisis.keyword_medical_emergency(self.c, text):
-                state.start_topic(*split_key(self.flows.medical_emergency))
-                return await self._answer(state, history, text)
             try:
                 context = await self.llm.attachment_context(text, attachments)
             except Exception as exc:
@@ -162,6 +170,23 @@ class Pipeline:
         if is_chip(norm, self.chips.something_else):
             state.reset_flow()
             return ChatResponse(reply_type="clarify", text=self.msg.something_else, quick_replies=self.domain_chips())
+        if is_chip(norm, self.chips.talk_to_counsellor) or norm in {"id like to speak to someone", "i want to talk to a counsellor"}:
+            if lock and lock != "mental_wellbeing":
+                return self._offer_switch(lock, "mental_wellbeing")
+            return await self._counsellor_handoff(state)
+        if is_chip(norm, self.chips.prepare_message):
+            return self._prepare_message(state)
+        if is_chip(norm, self.chips.still_unresolved) and state.last_answer:
+            return await self._escalate(state, history, text)
+        if norm in {"an assignment deadline", "assignment deadline", "assignment extension"}:
+            if lock and lock != "academics":
+                return self._offer_switch(lock, "academics")
+            return self._coursework_deadline(state)
+        if state.coursework_deadline == "waiting":
+            if norm in {"deadline upcoming", "its still ahead", "still ahead"}:
+                return self._coursework_deadline(state, "upcoming")
+            if norm in {"deadline passed", "its already passed", "already passed"}:
+                return self._coursework_deadline(state, "passed")
         if state.secondary_domain and (
             norm == normalize(self.offer_chip(state.secondary_domain).label) or is_chip(norm, self.chips.offer_second)
         ):
@@ -216,9 +241,10 @@ class Pipeline:
         if safety == "concern" and not state.concern_shown:
             return await self._concern(state)
         if route is None:  # invalid output from every model (SRS 8.3)
+            if (lock or state.domain) == "mental_wellbeing":
+                return await self._wellbeing_chat(state, history, text, safety)
             return self._clarify()
-        lock = selected_domain if selected_domain in self.tax.chip_domains else None
-        return await self._dispatch(state, history, text, route, lock)
+        return await self._dispatch(state, history, text, route, lock, safety=safety)
 
     def _direct_slot_answer(self, defn: SlotDef | None, text: str) -> str | None:
         """A chip value, or a short free-text answer to a slot that has no chips."""
@@ -233,9 +259,12 @@ class Pipeline:
     # ================================================================ routing
 
     async def _dispatch(
-        self, state: ConversationState, history: list[Turn], text: str, route: RouterOutput, lock: str | None = None
+        self, state: ConversationState, history: list[Turn], text: str, route: RouterOutput, lock: str | None = None,
+        *, safety: str = "none",
     ) -> ChatResponse:
         """lock = the topic tab the student is chatting in (selected_domain), if any."""
+        if route.intent == "about":
+            return self._introduce(lock or state.domain)
         if route.intent == "greeting":
             if set(normalize(text).split()) & set(self.c.bot.safety_answers.thanks_words):
                 return ChatResponse(reply_type="info", text=self.msg.thanks, quick_replies=self.after_chips())
@@ -248,9 +277,14 @@ class Pipeline:
             return await self._escalate(state, history, text)
 
         # Each topic tab is its own chat: a question about another topic is not answered here.
-        if lock and route.intent in ("need_support", "simple_info") and route.confidence >= 0.6 \
-                and route.domain in self.tax.chip_domains and route.domain != lock:
-            return self._offer_switch(lock, route.domain)
+        target = {"wellbeing_chat": "mental_wellbeing", "coursework_deadline": "academics"}.get(route.intent, route.domain)
+        if lock and route.confidence >= 0.6 and target in self.tax.chip_domains and target != lock:
+            return self._offer_switch(lock, target)
+
+        if route.intent == "wellbeing_chat":
+            return await self._wellbeing_chat(state, history, text, safety)
+        if route.intent == "coursework_deadline":
+            return self._coursework_deadline(state, route.deadline_status)
 
         if route.intent == "simple_info":
             departments = await self.repo.departments()
@@ -260,8 +294,13 @@ class Pipeline:
 
         # need_support
         if route.domain not in self.tax.chip_domains or route.confidence < 0.6:  # FR-21
-            # In a topic tab, ask which part of that topic instead of showing every topic.
-            return self._choose_domain(state, lock) if lock else self._clarify()
+            if state.pending_slot and state.domain and state.sub_category:
+                definitions = await self.repo.slot_defs(state.domain, state.sub_category)
+                pending = next((definition for definition in definitions if definition.slot_name == state.pending_slot), None)
+                if pending:
+                    return self._ask(state, pending, repeat=True)
+            domain = lock or state.domain or route.domain
+            return self._choose_domain(state, domain) if domain in self.tax.chip_domains else self._clarify()
 
         sub = route.sub_category if self.tax.has(route.domain, route.sub_category) else None
         same_topic = route.domain == state.domain and state.sub_category is not None and sub in (None, state.sub_category)
@@ -305,6 +344,71 @@ class Pipeline:
 
     def _clarify(self) -> ChatResponse:
         return ChatResponse(reply_type="clarify", text=self.msg.clarify, quick_replies=self.domain_chips())
+
+    def _introduce(self, domain: str | None) -> ChatResponse:
+        area = self.tax.chip_domains.get(domain)
+        if area and area.agent_name:
+            text = self.msg.about_agent.format(agent_name=area.agent_name, topic=area.label.lower(), examples=area.support_examples)
+            return ChatResponse(reply_type="info", text=text, domain=domain)
+        return ChatResponse(reply_type="info", text=self.msg.about, quick_replies=self.domain_chips())
+
+    async def _wellbeing_chat(self, state: ConversationState, history: list[Turn], text: str, safety: str) -> ChatResponse:
+        if state.domain != "mental_wellbeing":
+            state.start_topic("mental_wellbeing", None)
+        reply = self.msg.wellbeing_check_in
+        if safety == "none":
+            try:
+                generated = sanitize_reply(await self.llm.wellbeing(text, history))
+                if generated and not contains_contact_details(generated):
+                    reply = generated
+            except Exception as exc:
+                log.warning("Wellbeing response unavailable (%s)", type(exc).__name__)
+        return ChatResponse(
+            reply_type="followup", text=reply, domain="mental_wellbeing",
+            quick_replies=[chip_qr(self.chips.talk_to_counsellor)],
+        )
+
+    async def _counsellor_handoff(self, state: ConversationState, text: str | None = None) -> ChatResponse:
+        if state.domain != "mental_wellbeing":
+            state.start_topic("mental_wellbeing", None)
+        contacts = await self.repo.contacts_by_ids(self.flows.wellbeing_contacts.after_safe)
+        return ChatResponse(
+            reply_type="answer", text=text or self.msg.counsellor_handoff, domain="mental_wellbeing",
+            contacts=[Contact.model_validate(contact) for contact in contacts],
+            quick_replies=[chip_qr(self.chips.prepare_message)],
+        )
+
+    def _coursework_deadline(self, state: ConversationState, status: Literal["upcoming", "passed"] | None = None) -> ChatResponse:
+        if not state.coursework_deadline:
+            state.start_topic("academics", None)
+        state.coursework_deadline = status or "waiting"
+        if not status:
+            return ChatResponse(
+                reply_type="followup", text=self.msg.coursework_question, domain="academics",
+                quick_replies=[qr("It’s still ahead", "deadline_upcoming"), qr("It’s already passed", "deadline_passed")],
+            )
+        return ChatResponse(
+            reply_type="answer", domain="academics",
+            text=self.msg.coursework_upcoming if status == "upcoming" else self.msg.coursework_passed,
+            quick_replies=[chip_qr(self.chips.prepare_message), *self.after_chips()],
+        )
+
+    def _prepare_message(self, state: ConversationState) -> ChatResponse:
+        if state.coursework_deadline == "upcoming":
+            draft = "Hi, I’m writing about [assignment] for [course], due on [date]. Would it be possible to submit on [proposed date]? Please let me know if there is a process I should follow. Thank you."
+        elif state.coursework_deadline == "passed":
+            draft = "Hi, I missed the deadline for [assignment] in [course]. I can submit by [proposed date]. Could you let me know whether late submission is possible and what steps I should follow? Thank you."
+        elif state.domain == "mental_wellbeing":
+            draft = "Hello, I’m a student and would like to arrange a first counselling appointment. Could you let me know how to book and whether I need to bring anything? Thank you."
+        elif state.last_answer:
+            area = self.tax.domains.get(state.last_answer.domain)
+            category = area.sub_categories.get(state.last_answer.sub_category) if area else None
+            topic = category.label if category else "a campus matter"
+            draft = f"Hello, I’m a student looking for help with {topic.lower()}. My main concern is [brief description], and I’d like help with [what you need]. Could you tell me the next step and what I should bring or submit? Thank you."
+        else:
+            return self._clarify()
+        quick = [chip_qr(self.chips.still_unresolved)] if state.last_answer else []
+        return ChatResponse(reply_type="info", text=self.msg.draft_intro, domain=state.domain, draft=draft, quick_replies=quick)
 
     # ================================================================ follow-ups
 
@@ -373,6 +477,8 @@ class Pipeline:
         reply = await self._write(text, history, facts, domain, contacts, schemes, places)
 
         quick = self.closing_chips()
+        if contacts and k != self.flows.medical_emergency:
+            quick = [chip_qr(self.chips.prepare_message), chip_qr(self.chips.still_unresolved), *quick]
         if state.secondary_domain:
             offer = self.offer_chip(state.secondary_domain)
             reply += " " + self.msg.offer_second.format(phrase=self.tax.domains[state.secondary_domain].offer)
@@ -394,7 +500,11 @@ class Pipeline:
     async def _escalate(self, state: ConversationState, history: list[Turn], text: str) -> ChatResponse:
         la = state.last_answer
         rules = await self.repo.rules_for(la.domain, la.sub_category)
-        state.escalation_step = min(state.escalation_step + 1, max_step(rules))
+        if state.escalation_step >= max_step(rules):
+            if la.domain == "mental_wellbeing":
+                return await self._counsellor_handoff(state, self.msg.counsellor_followup)
+            return await self._helpdesk_fallback(self.msg.escalation_exhausted)
+        state.escalation_step += 1
         state.domain, state.sub_category, state.filled_slots = la.domain, la.sub_category, dict(la.filled_slots)
         return await self._answer(state, history, text, escalated=True)
 
@@ -573,12 +683,12 @@ class Pipeline:
         )
 
     async def _safety(self, text: str, history: list[Turn]) -> str:
-        """LLM safety layer. If it fails we carry on: the keyword layer already ran."""
+        """The caller can use a fixed supportive reply when screening is unavailable."""
         try:
             return await self.llm.safety(text, history)
-        except Exception:
-            log.warning("safety check unavailable", exc_info=True)
-            return "none"
+        except Exception as exc:
+            log.warning("Safety check unavailable (%s)", type(exc).__name__)
+            return "unavailable"
 
     # ================================================================ helpers
 

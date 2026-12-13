@@ -6,8 +6,8 @@ bot_name = "Sahay"   # product name shown to students; matches the frontend bran
 university = "Northfield University"
 
 [messages]
-welcome = "Hi! I'm {bot_name}. I can help you find the right person for any problem on campus. What's going on?"
-clarify = "I want to make sure I send you to the right place. Is this about..."
+welcome = "Hi, I’m {bot_name}, your AI student support guide. Tell me what you’d like help with, and we can work out a next step together."
+clarify = "What’s the main thing you’d like to change or get help with? You can describe it in your own words or choose a topic below."
 out_of_scope = "I can't help with that one, but the Student Helpdesk can point you in the right direction."
 not_sure = "I'm not sure about that, and I don't want to give you wrong information. The Student Helpdesk can help."
 error = "Something went wrong on my side. Please try again in a moment."

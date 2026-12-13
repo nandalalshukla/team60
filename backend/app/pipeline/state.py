@@ -4,6 +4,8 @@ This is what lets the bot remember, between two HTTP requests, that it is in
 the middle of a "hostel water complaint" and has already asked for the block.
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -38,6 +40,7 @@ class ConversationState(BaseModel):
 
     secondary_domain: str | None = None  # FR-22: offered after the main answer
     pending_info: PendingInfo | None = None
+    coursework_deadline: Literal["waiting", "upcoming", "passed"] | None = None
 
     crisis_active: bool = False  # FR-15: stay on the crisis path until "I'm safe"
     concern_shown: bool = False

@@ -843,6 +843,28 @@ button:not(:disabled) {
   gap: 0 14px;
 }
 
+.message-draft textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  scrollbar-width: none;
+}
+
+.message-draft .resource-actions {
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .resource-actions a {
   display: inline-flex;
   align-items: center;

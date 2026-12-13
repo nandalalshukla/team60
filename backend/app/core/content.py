@@ -28,6 +28,16 @@ class Chip(BaseModel):
 
 class Messages(BaseModel):
     welcome: str
+    about: str = "I’m {bot_name}, your AI student support guide. I can listen, work through a problem with you, find campus resources, and help you draft a message. I cover wellbeing, academics, health, finances, and accommodation. You can type, dictate, attach a file, or listen to replies. What would you like help with?"
+    about_agent: str = "I’m {agent_name}, a {bot_name} guide for {topic}. I can help with {examples}, work through a next step with you, and help you prepare to reach out. You can type, dictate, attach a file, or listen to replies. What would you like to work on?"
+    wellbeing_check_in: str = "I’m glad you reached out. We can take this at your pace. Would it help to talk about what feels hardest right now, or think through a small next step together?"
+    counsellor_handoff: str = "I can help you prepare to reach out. You can simply ask how to arrange a first appointment and share only what you feel comfortable sharing."
+    counsellor_followup: str = "I’m sorry that step didn’t help. If you’d like to try again, you can ask about speaking with a different counsellor. We can also talk through what made the first step hard."
+    draft_intro: str = "Here’s a draft you can edit before sending."
+    coursework_question: str = "I can help you work out what to do about the assignment deadline. Is it still ahead, or has it already passed?"
+    coursework_upcoming: str = "Check the assignment instructions for an extension process, then contact your instructor before the deadline if you can. Include the course, assignment, original due date, and the extra time you’re asking for. I can draft that request with you."
+    coursework_passed: str = "Check whether the course page still accepts submissions, then ask your instructor what options are available. Include the course, assignment, and when you can submit. I can help you draft that message."
+    escalation_exhausted: str = "You’ve reached the last escalation step I have on record. Ask for a written update or a case reference so you can follow up. The Helpdesk can help identify the next campus channel."
     clarify: str
     out_of_scope: str
     not_sure: str
@@ -64,6 +74,9 @@ class Chips(BaseModel):
     not_safe: Chip
     offer_second: Chip
     switch_topic: Chip
+    talk_to_counsellor: Chip = Chip(label="I’d like to speak to a counsellor", value="talk_to_counsellor")
+    prepare_message: Chip = Chip(label="Help me draft a message", value="prepare_message")
+    still_unresolved: Chip = Chip(label="I tried that and it didn’t help", value="still_unresolved")
 
 
 class SafetyAnswers(BaseModel):
@@ -96,6 +109,8 @@ class DomainDef(BaseModel):
     ack: str
     offer: str
     tone: str = ""
+    agent_name: str | None = None
+    support_examples: str = "student support questions in this area"
     sub_categories: dict[str, SubCategory]
 
 
@@ -199,7 +214,8 @@ class SafetyContent(BaseModel):
 PROMPT_VARIABLES = {
     "router": {"catalog", "departments", "info_topics", "state"},
     "safety": set(),
-    "reply": {"facts", "tone"},
+    "reply": {"facts", "tone", "agent_profile"},
+    "wellbeing": {"agent_profile"},
 }
 
 
@@ -231,10 +247,14 @@ class Content:
         self.taxonomy = Taxonomy.model_validate(_toml(directory / "taxonomy.toml"))
         self.safety = SafetyContent.model_validate(_toml(directory / "safety.toml"))
         self._fill_brand()
-        self.prompts = {
-            name: build_prompt(name, (directory / "prompts" / f"{name}.md").read_text(encoding="utf-8"), self.bot.brand)
-            for name in PROMPT_VARIABLES
-        }
+        profiles = {path.stem: path.read_text(encoding="utf-8").strip() for path in (directory / "agents").glob("*.md")}
+        self.agent_profiles = {domain: profiles.get(domain, "") for domain in self.taxonomy.domains}
+        self.prompts = {}
+        for name in PROMPT_VARIABLES:
+            path = directory / "prompts" / f"{name}.md"
+            if name == "wellbeing" and not path.exists():
+                path = Path(__file__).resolve().parents[2] / "content" / "prompts" / "wellbeing.md"
+            self.prompts[name] = build_prompt(name, path.read_text(encoding="utf-8"), self.bot.brand)
         self.crisis_re = self.safety.compiled("crisis")
         self.medical_re = self.safety.compiled("medical_emergency")
         self.injection_re = self.safety.compiled("prompt_injection")

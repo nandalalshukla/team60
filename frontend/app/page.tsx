@@ -54,9 +54,37 @@ function ContactCard({ contact }: { contact: Contact }) {
   );
 }
 
+function MessageDraft({ text }: { text: string }) {
+  const [draft, setDraft] = useState(text);
+  const [notice, setNotice] = useState("");
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(draft);
+      setNotice("Draft copied.");
+    } catch {
+      setNotice("Select the text to copy it manually.");
+    }
+  }
+
+  return (
+    <div className="resource message-draft">
+      <textarea aria-label="Edit the draft message" rows={5} value={draft} onChange={(event) => {
+        setDraft(event.target.value);
+        setNotice("");
+      }} />
+      <div className="resource-actions">
+        <button className="chip" type="button" disabled={!draft.trim()} onClick={copy}>Copy draft</button>
+        {notice && <span role="status">{notice}</span>}
+      </div>
+    </div>
+  );
+}
+
 function ReplyResources({ reply }: { reply: ChatReply }) {
   return (
     <>
+      {reply.draft && <MessageDraft text={reply.draft} />}
       {reply.contacts?.map((contact, index) => <ContactCard key={`${contact.name}-${index}`} contact={contact} />)}
       {reply.schemes?.map((scheme, index) => (
         <article className="resource" key={`${scheme.name}-${index}`}>

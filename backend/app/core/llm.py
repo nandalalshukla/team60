@@ -49,7 +49,7 @@ def parse_spec(spec: str) -> tuple[str, str | None]:
 
 
 class LLMServices:
-    """The three LLM jobs: safety check, routing, reply writing."""
+    """Language model calls for routing, safety checks, and student replies."""
 
     key_name = "GOOGLE_API_KEY"
 
@@ -113,7 +113,7 @@ class LLMServices:
             self._chains[name] = first.with_fallbacks(rest) if rest else first
         return self._chains[name]
 
-    # ---------------------------------------------------------- the three jobs
+    # ---------------------------------------------------------- model calls
 
     async def attachment_context(self, message: str, attachments: list[dict[str, str]]) -> str:
         """Extract relevant context without adding the attachment itself to chat history."""
@@ -138,8 +138,8 @@ class LLMServices:
         chain = self._build("safety", self.s.safety_model, lambda m: prompt | m.with_structured_output(SafetyCheck))
         result = await chain.ainvoke({"message": message, "history": to_messages(history[-4:])})
         if result is None:
-            return "none"
-        log.info("safety=%s (%s)", result.level, result.reason)
+            return "unavailable"
+        log.info("safety=%s", result.level)
         return result.level
 
     async def route(self, message: str, history: list[Turn], inputs: dict) -> RouterOutput | None:
@@ -161,10 +161,20 @@ class LLMServices:
             {
                 "facts": facts,
                 "tone": f"- Tone for this topic: {tone}" if tone else "",
+                "agent_profile": self.c.agent_profiles.get(domain or "general", ""),
                 "message": message,
                 "history": to_messages(history[-6:]),
             }
         )
+
+    async def wellbeing(self, message: str, history: list[Turn]) -> str:
+        prompt = self.c.prompts["wellbeing"]
+        chain = self._build("wellbeing", self.s.reply_model, lambda m: prompt | m | StrOutputParser())
+        return await chain.ainvoke({
+            "message": message,
+            "history": to_messages(history[-6:]),
+            "agent_profile": self.c.agent_profiles.get("mental_wellbeing", ""),
+        })
 
     async def ping(self) -> bool:
         """One real call per job model, used by /api/health?deep=true."""

@@ -112,6 +112,7 @@ class ChatResponse(BaseModel):
     schemes: list[SchemeResult] = []
     places: list[Place] = []
     crisis: CrisisCard | None = None
+    draft: str | None = Field(default=None, exclude_if=lambda draft: draft is None)
 
 
 class SessionResponse(BaseModel):

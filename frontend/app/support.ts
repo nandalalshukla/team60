@@ -89,6 +89,7 @@ export type ChatReply = {
     maps_url?: string;
   }[];
   crisis?: { helplines?: { name: string; number: string; available_hours?: string }[] } | null;
+  draft?: string | null;
 };
 
 export const emergencyMessage = "If you or someone else is in immediate danger, contact your local emergency services now.";
@@ -126,10 +127,30 @@ export function getPreviewReply(text: string, selectedDomain: Domain | null, pre
     ?? supportAreas.find((item) => item.pattern.test(text))
     ?? getSupportArea(previous?.domain);
 
+  const question = normalized.replace(/[^a-z0-9 ]+/g, "").replace(/^(hi|hey|hello) /, "");
+  if (/^(who (are|r) (you|u)|what are you|whats? your name|what is your name|introduce yourself|tell me about yourself|are you (an? )?(ai|bot|human)|what can you (do|help (me )?with)|how can you help( me)?|what (kind of )?(help|support) do you (offer|provide)|what are your (features|capabilities)|what is (sahay|this app|this chat))(( and)? (what can you do|how can you help( me)?))?( please)?$/.test(question)) {
+    const introduction = area
+      ? `I’m ${area.agentName}, a Sahay guide for ${area.label.toLowerCase()}. I can listen and help you work out a next step.`
+      : "I’m Sahay, your AI student support guide. I can help with wellbeing, academics, health, finances, and accommodation.";
+    return {
+      text: `${introduction} You can type, dictate, or listen to replies. A connected campus API also supports attachments and campus resources. What would you like help with?`,
+      reply_type: "info",
+      domain: area?.id,
+    };
+  }
+
   if (!area) {
     return {
       text: "Thanks for sharing that. Which area of student support feels closest to what you need?",
       reply_type: "clarify",
+    };
+  }
+
+  if (area.id === "mental_wellbeing" && previous?.text.endsWith(area.prompt)) {
+    return {
+      text: "I’m glad you told me. We can take this at your pace. Would it help to talk about what feels hardest right now, or think through a small next step together?",
+      reply_type: "followup",
+      domain: area.id,
     };
   }
 

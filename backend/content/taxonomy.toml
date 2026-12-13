@@ -10,6 +10,8 @@
 
 [domains.health]
 label = "Health"
+agent_name = "Minti"
+support_examples = "finding the campus clinic or a listed specialist and understanding steps for medical leave"
 ask = "Sorry you're dealing with this. What kind of health problem is it?"
 ack = "Sorry you're not feeling well."
 offer = "your health"
@@ -24,6 +26,8 @@ medical_emergency = { label = "Emergency", hint = "chest pain, cannot breathe, h
 
 [domains.mental_wellbeing]
 label = "Mental Wellbeing"
+agent_name = "Pip"
+support_examples = "stress, loneliness, homesickness, and reaching a human counsellor"
 ask = "Thank you for reaching out. What's been weighing on you?"
 ack = "Thank you for sharing that. It sounds hard, and it's good that you're talking about it."
 offer = "the stress"
@@ -37,6 +41,8 @@ relationships = { label = "Relationship or family", hint = "relationship, break-
 
 [domains.finance]
 label = "Finance"
+agent_name = "Penny"
+support_examples = "fee payments, refunds, deadlines, scholarships, and loans"
 ask = "Let's sort it out. What's the money issue about?"
 ack = "That sounds stressful, so let's get it sorted."
 offer = "the money side"
@@ -52,6 +58,8 @@ loan = { label = "Education loan", hint = "education loan, bank loan" }
 
 [domains.academics]
 label = "Academics"
+agent_name = "Quill"
+support_examples = "assignment deadlines, exams, attendance, results, and getting academic support"
 ask = "Sure. What's the academic issue?"
 ack = "That sounds frustrating."
 offer = "your studies"
@@ -66,6 +74,8 @@ ragging = { label = "Ragging or harassment", hint = "ragging, bullying, harassme
 
 [domains.accommodation]
 label = "Accommodation"
+agent_name = "Nook"
+support_examples = "hostel maintenance, room changes, and finding student housing"
 ask = "Got it. What's the accommodation issue?"
 ack = "That's annoying, so let's get it reported."
 offer = "your accommodation"
@@ -128,7 +138,7 @@ after_safe = ["c_mw_senior_counsellor"]
 
 # First line before the first question of a sub-category.
 [flows.intros]
-"finance.scholarship" = "I'll ask a few quick questions. Your answers stay private and are deleted after this chat."
+"finance.scholarship" = "I’ll ask a few questions that help narrow the options. You can skip anything you’d rather not share."
 
 # When a slot gets a value, continue in another sub-category (keeping answers).
 [[flows.handoffs]]

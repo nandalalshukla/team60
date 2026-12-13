@@ -13,6 +13,20 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
+_ABOUT = re.compile(
+    r"(?:hi |hey |hello )?(?:"
+    r"who (?:are|r) (?:you|u)|what are you|what(?:s| is) your name|are you (?:an? )?(?:ai|bot|human)|"
+    r"introduce yourself|tell me about yourself|what can you (?:do|help (?:me )?with)|"
+    r"how can you help(?: me)?|what (?:kind of )?(?:help|support) do you (?:offer|provide)|"
+    r"what (?:are|re) your (?:features|capabilities)|what is (?:sahay|this (?:app|chat))"
+    r")(?: (?:and )?(?:what can you do|how can you help(?: me)?))?(?: please)?"
+)
+
+
+def asks_about_support(text: str) -> bool:
+    return bool(_ABOUT.fullmatch(normalize(text)))
+
+
 # Anything that looks like a phone number: 5+ digits with optional spaces/dashes.
 _PHONE_RE = re.compile(r"\+?\d[\d \-()]{3,}\d")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")

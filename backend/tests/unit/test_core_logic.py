@@ -110,7 +110,7 @@ def test_sanitize_strips_urls_and_markdown():
 def test_content_loads_and_fills_brand():
     assert "{bot_name}" not in C.bot.messages.welcome
     assert C.bot.brand.bot_name in C.bot.messages.welcome
-    assert set(C.prompts) == {"router", "safety", "reply"}
+    assert set(C.prompts) == {"router", "safety", "reply", "wellbeing"}
     assert "catalog" in C.prompts["router"].input_variables
     assert "general" not in C.taxonomy.chip_domains  # Helpdesk is not a domain button
 

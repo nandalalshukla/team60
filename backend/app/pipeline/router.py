@@ -27,7 +27,7 @@ class RouterOutput(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    intent: Literal["simple_info", "need_support", "greeting", "out_of_scope"]
+    intent: Literal["simple_info", "need_support", "wellbeing_chat", "coursework_deadline", "about", "greeting", "out_of_scope"]
     domain: str | None = Field(None, description="Domain key, or null if none fits")
     sub_category: str | None = Field(None, description="Sub-category key of that domain, or null")
     # Lists of {name, value} rather than dicts: Gemini's structured output does not
@@ -37,6 +37,7 @@ class RouterOutput(BaseModel):
     escalate: bool = Field(False, description="True only if the student says the contact we gave did not help")
     secondary_domain: str | None = Field(None, description="A second domain also worth offering, or null")
     info_topic: str | None = Field(None, description="Only when intent is simple_info")
+    deadline_status: Literal["upcoming", "passed"] | None = Field(None, description="Coursework deadline timing only when the student makes it clear")
     info_params: list[SlotValue] = Field(
         default_factory=list, description="name is one of department, year, semester, division, day, office"
     )
@@ -139,6 +140,8 @@ def render_state(state: ConversationState) -> str:
     if state.last_answer:
         la = state.last_answer
         parts.append(f"Earlier the bot already gave contacts for {la.domain} / {la.sub_category}.")
+    if state.coursework_deadline == "waiting":
+        parts.append("The bot asked whether the assignment deadline is still ahead or has already passed.")
     if state.pending_info:
         parts.append(f"The bot asked for the {state.pending_info.asking} to answer a {state.pending_info.topic} question.")
     return " ".join(parts)
